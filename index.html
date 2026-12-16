@@ -1,0 +1,3159 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Education Games — Belajar & Bermain 3D</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background-color: #111216; color: #f1f5f9; margin: 0; overflow-x: hidden; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #191b22; }
+    ::-webkit-scrollbar-thumb { background: #333847; border-radius: 999px; }
+    .rbx-card {
+      background: #1c1f27;
+      border: 1px solid #2a2e39;
+      border-radius: 12px;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .rbx-card:hover {
+      transform: translateY(-3px);
+      border-color: #475569;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.45);
+    }
+    .rbx-btn-green {
+      background: #00b06f;
+      color: #ffffff;
+      font-weight: 700;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    .rbx-btn-green:hover { background: #00c87e; }
+    .rbx-btn-green:active { transform: scale(0.97); }
+    .rbx-sidebar-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 14px; border-radius: 10px;
+      font-weight: 600; font-size: 14px; color: #94a3b8;
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .rbx-sidebar-item:hover { background: #232732; color: #ffffff; }
+    .rbx-sidebar-item.active { background: #2d3342; color: #ffffff; border-left: 3px solid #00b06f; }
+    .coin-pill {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      color: #111216; font-weight: 800;
+    }
+    .pitch-slot {
+      position: absolute; transform: translate(-50%, -50%);
+      cursor: pointer; transition: transform 0.15s ease;
+    }
+    .pitch-slot:hover { transform: translate(-50%, -50%) scale(1.08); z-index: 10; }
+    .touch-btn {
+      user-select: none; -webkit-user-select: none; touch-action: none;
+    }
+    canvas { display: block; outline: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP NAVBAR (ROBLOX STYLE) -->
+  <header class="sticky top-0 z-40 h-14 bg-[#191b22] border-b border-[#2a2e39] px-3 md:px-5 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <button id="btn-mobile-menu" class="md:hidden p-2 rounded-lg bg-[#232732] text-slate-200 hover:bg-[#2d3342]">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div class="flex items-center gap-2 cursor-pointer" onclick="navigate('home')">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-[#00b06f] to-emerald-600 flex items-center justify-center font-black text-white text-lg shadow">E</div>
+        <span class="font-extrabold text-base md:text-lg tracking-tight text-white">Education <span class="text-[#00b06f]">Games</span></span>
+      </div>
+    </div>
+
+    <div class="hidden sm:flex flex-1 max-w-md mx-4">
+      <div class="relative w-full">
+        <input id="global-search" type="text" placeholder="Cari game 3D, mapel kuis, atau item..." class="w-full bg-[#111216] border border-[#2a2e39] rounded-full py-1.5 pl-9 pr-4 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-[#00b06f]" oninput="handleGlobalSearch(this.value)" />
+        <svg class="w-4 h-4 text-slate-500 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 md:gap-3">
+      <button onclick="openQuizLauncher()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs md:text-sm font-bold shadow transition">
+        <span>❓</span>
+        <span class="hidden sm:inline">Jawab Soal</span>
+        <span class="sm:hidden">Kuis</span>
+      </button>
+      <div class="coin-pill px-3 py-1 rounded-full text-xs md:text-sm flex items-center gap-1.5 shadow cursor-pointer" onclick="openQuizLauncher()" title="Klik untuk cari koin lewat kuis!">
+        <span>🪙</span>
+        <span id="ui-coins">0</span>
+      </div>
+      <button id="btn-mute" onclick="toggleMute()" class="p-2 rounded-full bg-[#232732] hover:bg-[#2d3342] text-slate-200 text-sm" title="Suara On/Off">
+        🔊
+      </button>
+      <button onclick="navigate('avatar')" class="hidden sm:flex items-center gap-2 bg-[#232732] hover:bg-[#2d3342] px-2.5 py-1 rounded-full border border-[#2a2e39]">
+        <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xs font-bold">🧑</span>
+        <span id="ui-player-name" class="text-xs font-semibold text-slate-200">Pelajar</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="flex flex-1 min-h-0 relative">
+    <!-- SIDEBAR (ROBLOX STYLE) -->
+    <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-30 w-60 bg-[#191b22] border-r border-[#2a2e39] p-3 flex flex-col gap-1 transform -translate-x-full md:translate-x-0 transition-transform duration-200 pt-16 md:pt-3">
+      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 px-3 py-1">Menu Utama</div>
+      <div class="rbx-sidebar-item active" data-nav="home" onclick="navigate('home')">🏠 <span>Home</span></div>
+      <div class="rbx-sidebar-item" data-nav="avatar" onclick="navigate('avatar')">🧍 <span>Avatar Studio 3D</span></div>
+      <div class="rbx-sidebar-item" data-nav="quiz" onclick="openQuizLauncher()">🎓 <span>Pusat Kuis (Koin)</span></div>
+
+      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 px-3 pt-4 pb-1">Game 3D</div>
+      <div class="rbx-sidebar-item" data-nav="football" onclick="navigate('football')">⚽ <span>Football Manager</span></div>
+      <div class="rbx-sidebar-item" data-nav="blaster" onclick="navigate('blaster')">🔫 <span>Blaster Shot</span></div>
+      <div class="rbx-sidebar-item" data-nav="carracing" onclick="navigate('carracing')">🏎️ <span>Car Racing</span></div>
+      <div class="rbx-sidebar-item" data-nav="motogp" onclick="navigate('motogp')">🏍️ <span>Moto GP</span></div>
+
+      <div class="mt-auto p-3 rounded-xl bg-[#111216] border border-[#2a2e39] text-xs space-y-2">
+        <div class="flex justify-between text-slate-400">
+          <span>Skor Kuis Terbaik</span>
+          <span id="ui-best-quiz" class="text-emerald-400 font-bold">0%</span>
+        </div>
+        <div class="flex justify-between text-slate-400">
+          <span>Total Soal Dijawab</span>
+          <span id="ui-total-answered" class="text-white font-bold">0</span>
+        </div>
+        <button onclick="openSettingsModal()" class="w-full py-1.5 rounded-lg bg-[#232732] hover:bg-[#2d3342] text-slate-300 font-semibold transition">⚙️ Pengaturan Profil</button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main id="main-content" class="flex-1 overflow-y-auto p-4 md:p-6 pb-20 md:pb-8">
+      <section id="view-home" class="space-y-6 max-w-7xl mx-auto"></section>
+      <section id="view-avatar" class="hidden space-y-5 max-w-7xl mx-auto"></section>
+      <section id="view-football" class="hidden space-y-5 max-w-7xl mx-auto"></section>
+      <section id="view-blaster" class="hidden space-y-4 max-w-7xl mx-auto"></section>
+      <section id="view-carracing" class="hidden space-y-4 max-w-7xl mx-auto"></section>
+      <section id="view-motogp" class="hidden space-y-4 max-w-7xl mx-auto"></section>
+    </main>
+  </div>
+
+  <!-- QUIZ MODAL -->
+  <div id="quiz-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 md:p-6">
+    <div class="bg-[#191b22] border border-[#2a2e39] rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto shadow-2xl">
+      <div id="quiz-modal-body" class="p-5 md:p-6"></div>
+    </div>
+  </div>
+
+  <!-- GENERIC MODAL -->
+  <div id="app-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#191b22] border border-[#2a2e39] rounded-2xl w-full max-w-lg max-h-[88vh] overflow-y-auto shadow-2xl p-5" id="app-modal-body"></div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- EMBEDDED AUDIO (RONALDO SIUU MP3) -->
+  <audio id="siuu-audio" preload="auto" src="ronaldo siuu - QuickSounds.com.mp3"></audio>
+  <audio id="fail-audio" preload="auto" src="mixkit-slow-sad-trombone-fail-472.wav"></audio>
+
+  <!-- PES-STYLE MENU SOUNDTRACK BANNER -->
+  <div id="pes-music-banner" class="fixed bottom-4 left-4 z-40 hidden items-center gap-3 bg-[#141720]/95 backdrop-blur-md border border-emerald-500/40 rounded-xl px-3.5 py-2.5 shadow-2xl max-w-[320px] transition-all duration-300">
+    <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-emerald-500 to-cyan-500 flex items-center justify-center text-white text-base shrink-0 animate-pulse">🎵</div>
+    <div class="min-w-0 flex-1">
+      <div class="text-[10px] font-black uppercase tracking-wider text-emerald-400">Now Playing</div>
+      <div id="pes-song-title" class="text-xs font-extrabold text-white truncate">-</div>
+      <div id="pes-song-artist" class="text-[11px] text-slate-400 truncate">-</div>
+    </div>
+    <button onclick="nextMenuTrack()" title="Ganti Lagu" class="px-2 py-1 rounded-lg bg-[#232732] hover:bg-[#2d3342] text-xs text-slate-200 font-bold shrink-0">⏭</button>
+  </div>
+  <audio id="bgm-audio" preload="auto"></audio>
+
+  <script>
+  // ============================================================
+  // 1. AUDIO ENGINE (Web Audio API + Uploaded Siuu MP3)
+  // ============================================================
+  let audioCtx = null;
+  function ensureAudioCtx() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+  function playTone(freq, dur = 0.12, type = 'sine', vol = 0.15) {
+    if (state.muted) return;
+    try {
+      ensureAudioCtx();
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+  function sfxClick() { playTone(520, 0.06, 'triangle', 0.1); }
+  function sfxCorrect() { playTone(587, 0.1, 'sine', 0.16); setTimeout(() => playTone(880, 0.18, 'sine', 0.16), 90); }
+  function sfxWrong() { playTone(220, 0.18, 'sawtooth', 0.12); setTimeout(() => playTone(165, 0.22, 'sawtooth', 0.12), 120); }
+  function sfxShoot() { playTone(700, 0.08, 'square', 0.1); setTimeout(() => playTone(280, 0.09, 'sawtooth', 0.08), 30); }
+  function sfxHit() { playTone(980, 0.09, 'triangle', 0.15); }
+  function sfxCoin() { playTone(987, 0.08, 'sine', 0.14); setTimeout(() => playTone(1318, 0.16, 'sine', 0.14), 70); }
+  function sfxGoal() { playTone(523, 0.14, 'triangle', 0.18); setTimeout(() => playTone(659, 0.14, 'triangle', 0.18), 120); setTimeout(() => playTone(784, 0.28, 'triangle', 0.2), 240); }
+  function playSiuuSound() {
+    if (state.muted) return;
+    const el = document.getElementById('siuu-audio');
+    if (el && el.src) {
+      el.currentTime = 0;
+      el.play().catch(() => { sfxGoal(); });
+    } else {
+      sfxGoal();
+    }
+  }
+  function playFailSound() {
+    if (state.muted) return;
+    const el = document.getElementById('fail-audio');
+    if (el && el.src) {
+      el.currentTime = 0;
+      el.play().catch(() => { sfxWrong(); });
+    } else {
+      sfxWrong();
+    }
+  }
+
+  const MENU_PLAYLIST = [
+    { title: '24K Magic', artist: 'Bruno Mars', src: 'Bruno Mars - 24k Magic (Lyrics).mp3' },
+    { title: 'Ride', artist: 'Twenty One Pilots', src: 'Twenty one pilots - Ride (LYRICS).mp3' },
+    { title: 'Demons', artist: 'Imagine Dragons', src: 'Imagine Dragons - Demons (Lyrics).mp3' },
+    { title: 'Something Just Like This', artist: 'The Chainsmokers & Coldplay', src: 'The Chainsmokers & Coldplay - Something Just Like This (Official Lyric Video.mp3' }
+  ];
+  let menuTrackIdx = 0;
+  let bgmInitialized = false;
+
+  function isMenuBgmAllowed() {
+    const quizOpen = !document.getElementById('quiz-modal').classList.contains('hidden');
+    return !state.muted && !quizOpen && (currentView === 'home' || currentView === 'avatar');
+  }
+
+  function updatePesBanner() {
+    const banner = document.getElementById('pes-music-banner');
+    const track = MENU_PLAYLIST[menuTrackIdx];
+    if (!banner || !track) return;
+    document.getElementById('pes-song-title').textContent = track.title;
+    document.getElementById('pes-song-artist').textContent = track.artist;
+    if (isMenuBgmAllowed()) {
+      banner.classList.remove('hidden');
+      banner.classList.add('flex');
+    } else {
+      banner.classList.add('hidden');
+      banner.classList.remove('flex');
+    }
+  }
+
+  function loadAndPlayMenuTrack() {
+    const bgm = document.getElementById('bgm-audio');
+    const track = MENU_PLAYLIST[menuTrackIdx];
+    if (!bgm || !track) return;
+    if (!bgm.src || !bgm.src.endsWith(encodeURI(track.src))) {
+      bgm.src = track.src;
+    }
+    bgm.volume = 0.45;
+    updatePesBanner();
+    if (isMenuBgmAllowed()) {
+      bgm.play().catch(() => {});
+    }
+  }
+
+  function nextMenuTrack() {
+    menuTrackIdx = (menuTrackIdx + 1) % MENU_PLAYLIST.length;
+    const bgm = document.getElementById('bgm-audio');
+    if (bgm) bgm.src = MENU_PLAYLIST[menuTrackIdx].src;
+    loadAndPlayMenuTrack();
+  }
+
+  function syncMenuBgm() {
+    const bgm = document.getElementById('bgm-audio');
+    if (!bgm) return;
+    if (!bgmInitialized) {
+      bgmInitialized = true;
+      bgm.addEventListener('ended', nextMenuTrack);
+    }
+    if (isMenuBgmAllowed()) {
+      loadAndPlayMenuTrack();
+    } else {
+      bgm.pause();
+      updatePesBanner();
+    }
+  }
+
+  // ============================================================
+  // 2. EDUCATIONAL QUESTION BANK (9 SUBJECTS, 15+ EACH)
+  // ============================================================
+  const SUBJECTS = [
+    { id: 'ipas', name: 'IPAS', icon: '🔬', color: 'from-emerald-500 to-teal-600', desc: 'Ilmu Pengetahuan Alam & Sosial' },
+    { id: 'pai', name: 'PAI', icon: '🕌', color: 'from-green-600 to-emerald-700', desc: 'Pendidikan Agama Islam' },
+    { id: 'inggris', name: 'Bahasa Inggris', icon: '🇬🇧', color: 'from-blue-500 to-indigo-600', desc: 'Grammar, Vocabulary & Reading' },
+    { id: 'arab', name: 'Bahasa Arab', icon: '🌙', color: 'from-amber-500 to-orange-600', desc: 'Mufradat & Qawaid Dasar' },
+    { id: 'matematika', name: 'Matematika', icon: '📐', color: 'from-violet-500 to-purple-600', desc: 'Aritmatika, Aljabar & Geometri' },
+    { id: 'tahfiz', name: 'Tahfiz', icon: '📖', color: 'from-teal-500 to-cyan-600', desc: 'Hafalan Surah, Ayat & Juz Amma' },
+    { id: 'indonesia', name: 'Bahasa Indonesia', icon: '🇮🇩', color: 'from-rose-500 to-red-600', desc: 'Ejaan, Sastra & Kalimat Efektif' },
+    { id: 'pancasila', name: 'Pancasila', icon: '🦅', color: 'from-yellow-500 to-amber-600', desc: 'Nilai Sila, UUD 1945 & Bhinneka' },
+    { id: 'sunda', name: 'Bahasa Sunda', icon: '🎋', color: 'from-lime-500 to-green-600', desc: 'Undak Usuk Basa & Kosakata' }
+  ];
+
+  const QUESTION_BANK = {
+    ipas: [
+      { q: 'Proses tumbuhan membuat makanan sendiri dengan bantuan cahaya matahari disebut...', a: ['Fotosintesis', 'Respirasi', 'Transpirasi', 'Fermentasi'], c: 0 },
+      { q: 'Organ pernapasan utama pada ikan adalah...', a: ['Paru-paru', 'Insang', 'Trakea', 'Kulit'], c: 1 },
+      { q: 'Planet terbesar dalam tata surya kita adalah...', a: ['Saturnus', 'Uranus', 'Jupiter', 'Neptunus'], c: 2 },
+      { q: 'Perubahan wujud benda dari cair menjadi gas disebut...', a: ['Membeku', 'Mencair', 'Menguap', 'Menyublim'], c: 2 },
+      { q: 'Sumber energi utama di Bumi berasal dari...', a: ['Angin', 'Matahari', 'Batu bara', 'Air terjun'], c: 1 },
+      { q: 'Gaya yang menyebabkan benda selalu jatuh ke bawah menuju pusat Bumi adalah...', a: ['Gaya gesek', 'Gaya magnet', 'Gaya gravitasi', 'Gaya pegas'], c: 2 },
+      { q: 'Bagian tumbuhan yang berfungsi menyerap air dan zat hara dari tanah adalah...', a: ['Batang', 'Daun', 'Akar', 'Bunga'], c: 2 },
+      { q: 'Hewan pemakan tumbuhan dan daging sekaligus disebut...', a: ['Herbivora', 'Karnivora', 'Omnivora', 'Insektivora'], c: 2 },
+      { q: 'Ibu kota negara Indonesia yang baru di Kalimantan Timur bernama...', a: ['Balikpapan', 'Nusantara', 'Samarinda', 'Pontianak'], c: 1 },
+      { q: 'Kerja sama negara-negara di kawasan Asia Tenggara tergabung dalam organisasi...', a: ['PBB', 'ASEAN', 'APEC', 'OPEC'], c: 1 },
+      { q: 'Alat untuk mengukur suhu tubuh atau ruangan adalah...', a: ['Barometer', 'Termometer', 'Anemometer', 'Higrometer'], c: 1 },
+      { q: 'Lapisan udara yang menyelimuti Bumi disebut...', a: ['Litosfer', 'Hidrosfer', 'Atmosfer', 'Biosfer'], c: 2 },
+      { q: 'Contoh sumber daya alam yang dapat diperbarui adalah...', a: ['Minyak bumi', 'Batu bara', 'Air dan hutan', 'Gas alam'], c: 2 },
+      { q: 'Peristiwa berputarnya Bumi pada porosnya sendiri disebut...', a: ['Revolusi Bumi', 'Rotasi Bumi', 'Gerhana', 'Pasang surut'], c: 1 },
+      { q: 'Mata uang resmi negara Jepang adalah...', a: ['Won', 'Yuan', 'Yen', 'Baht'], c: 2 }
+    ],
+    pai: [
+      { q: 'Rukun Islam yang pertama adalah...', a: ['Salat', 'Syahadat', 'Zakat', 'Puasa'], c: 1 },
+      { q: 'Jumlah rakaat salat fardu dalam sehari semalam adalah...', a: ['15 rakaat', '17 rakaat', '19 rakaat', '20 rakaat'], c: 1 },
+      { q: 'Nabi terakhir yang diutus Allah SWT sebagai penutup para nabi adalah...', a: ['Nabi Isa AS', 'Nabi Musa AS', 'Nabi Ibrahim AS', 'Nabi Muhammad SAW'], c: 3 },
+      { q: 'Kitab suci yang diturunkan kepada Nabi Daud AS adalah...', a: ['Taurat', 'Zabur', 'Injil', 'Al-Qur\'an'], c: 1 },
+      { q: 'Malaikat yang bertugas menyampaikan wahyu kepada para nabi adalah...', a: ['Mikail', 'Israfil', 'Jibril', 'Izrail'], c: 2 },
+      { q: 'Puasa wajib bagi umat Islam dilaksanakan pada bulan...', a: ['Syawal', 'Ramadan', 'Rajab', 'Muharram'], c: 1 },
+      { q: 'Zakat yang wajib dikeluarkan menjelang Hari Raya Idulfitri disebut...', a: ['Zakat mal', 'Zakat fitrah', 'Infak', 'Sedekah'], c: 1 },
+      { q: 'Sifat wajib bagi rasul yang artinya "dapat dipercaya" adalah...', a: ['Siddiq', 'Amanah', 'Tablig', 'Fatanah'], c: 1 },
+      { q: 'Peristiwa perjalanan Nabi Muhammad SAW dari Masjidil Haram ke Masjidil Aqsa disebut...', a: ['Hijrah', 'Isra', 'Mikraj', 'Fathu Makkah'], c: 1 },
+      { q: 'Hukum bacaan nun mati bertemu huruf ba (ب) dalam ilmu tajwid adalah...', a: ['Izhar', 'Idgam', 'Iqlab', 'Ikhfa'], c: 2 },
+      { q: 'Salat sunah yang dikerjakan pada malam hari di bulan Ramadan adalah...', a: ['Salat Duha', 'Salat Tarawih', 'Salat Istikharah', 'Salat Gerhana'], c: 1 },
+      { q: 'Nama gua tempat Nabi Muhammad SAW menerima wahyu pertama adalah...', a: ['Gua Tsur', 'Gua Hira', 'Gua Kahfi', 'Gua Uhud'], c: 1 },
+      { q: 'Khalifah pertama setelah wafatnya Rasulullah SAW adalah...', a: ['Umar bin Khattab', 'Abu Bakar Ash-Shiddiq', 'Utsman bin Affan', 'Ali bin Abi Thalib'], c: 1 },
+      { q: 'Berbaik sangka kepada Allah SWT dan sesama manusia disebut...', a: ['Suuzan', 'Husnuzan', 'Takabur', 'Riya'], c: 1 },
+      { q: 'Asmaulhusna "Al-Khaliq" artinya Allah Maha...', a: ['Pengasih', 'Pencipta', 'Mengetahui', 'Mendengar'], c: 1 }
+    ],
+    inggris: [
+      { q: 'What is the past tense of the verb "go"?', a: ['Goed', 'Went', 'Gone', 'Going'], c: 1 },
+      { q: 'She ___ to school by bus every morning.', a: ['go', 'goes', 'going', 'went'], c: 1 },
+      { q: 'The opposite of "expensive" is...', a: ['Cheap', 'Rich', 'Big', 'Fast'], c: 0 },
+      { q: 'Choose the correct pronoun: "___ is my best friend." (referring to a boy)', a: ['She', 'It', 'He', 'They'], c: 2 },
+      { q: 'What does "Library" mean in Indonesian?', a: ['Laboratorium', 'Perpustakaan', 'Kantin', 'Lapangan'], c: 1 },
+      { q: 'I am ___ than my younger brother.', a: ['tall', 'taller', 'tallest', 'more tall'], c: 1 },
+      { q: 'They ___ playing football in the yard right now.', a: ['is', 'am', 'are', 'be'], c: 2 },
+      { q: 'Which word is a fruit?', a: ['Carrot', 'Spinach', 'Pineapple', 'Potato'], c: 2 },
+      { q: '"Good afternoon" is used when greeting someone at...', a: ['06:00 AM', '02:00 PM', '10:00 PM', '11:30 PM'], c: 1 },
+      { q: 'How do you say "Terima kasih banyak" in English?', a: ['You are welcome', 'Thank you very much', 'Excuse me', 'See you later'], c: 1 },
+      { q: 'There ___ many books on the table.', a: ['is', 'are', 'was', 'has'], c: 1 },
+      { q: 'A person who flies an airplane is called a...', a: ['Driver', 'Sailor', 'Pilot', 'Chef'], c: 2 },
+      { q: 'What is the plural form of "child"?', a: ['Childs', 'Childes', 'Children', 'Childrens'], c: 2 },
+      { q: 'Complete the sentence: "We will visit Bali ___ Sunday."', a: ['in', 'on', 'at', 'to'], c: 1 },
+      { q: 'The synonym of "happy" is...', a: ['Sad', 'Angry', 'Joyful', 'Tired'], c: 2 }
+    ],
+    arab: [
+      { q: 'Arti dari kata "كِتَابٌ" (Kitaabun) adalah...', a: ['Pena', 'Buku', 'Meja', 'Tas'], c: 1 },
+      { q: 'Bahasa Arab dari "Sekolah" adalah...', a: ['مَسْجِدٌ (Masjidun)', 'مَدْرَسَةٌ (Madrasatun)', 'بَيْتٌ (Baitun)', 'سُوْقٌ (Suuqun)'], c: 1 },
+      { q: 'Kata "أَبٌ" (Abun) artinya...', a: ['Ibu', 'Ayah', 'Kakak', 'Paman'], c: 1 },
+      { q: '"صَبَاحُ الْخَيْرِ" (Shabaahul khair) diucapkan untuk menyapa pada waktu...', a: ['Pagi hari', 'Siang hari', 'Sore hari', 'Malam hari'], c: 0 },
+      { q: 'Bahasa Arab dari angka 5 (lima) adalah...', a: ['ثَلَاثَةٌ (Tsalaatsatun)', 'أَرْبَعَةٌ (Arba\'atun)', 'خَمْسَةٌ (Khamsatun)', 'سِتَّةٌ (Sittatun)'], c: 2 },
+      { q: 'Arti dari "قَلَمٌ" (Qalamun) adalah...', a: ['Penghapus', 'Penggaris', 'Pena / Pulpen', 'Spidol'], c: 2 },
+      { q: 'Kata ganti (dhamir) "أَنَا" (Ana) berarti...', a: ['Kamu', 'Saya', 'Dia', 'Mereka'], c: 1 },
+      { q: 'Arti dari "مَاءٌ" (Maa-un) adalah...', a: ['Api', 'Tanah', 'Air', 'Udara'], c: 2 },
+      { q: 'Bahasa Arab dari "Guru" (laki-laki) adalah...', a: ['طَالِبٌ (Thaalibun)', 'مُدَرِّسٌ (Mudarrisun)', 'طَبِيْبٌ (Thabiibun)', 'مُهَنْدِسٌ (Muhandisun)'], c: 1 },
+      { q: 'Kata "أَحْمَرُ" (Ahmaru) menunjukkan warna...', a: ['Biru', 'Kuning', 'Hijau', 'Merah'], c: 3 },
+      { q: 'Arti dari "شُكْرًا" (Syukran) adalah...', a: ['Maaf', 'Permisi', 'Terima kasih', 'Selamat datang'], c: 2 },
+      { q: 'Bahasa Arab dari "Rumah" adalah...', a: ['بَيْتٌ (Baitun)', 'فَصْلٌ (Fashlun)', 'بَابٌ (Baabun)', 'نَافِذَةٌ (Naafidzatun)'], c: 0 },
+      { q: 'Kata "كَبِيْرٌ" (Kabiirun) artinya...', a: ['Kecil', 'Besar', 'Tinggi', 'Pendek'], c: 1 },
+      { q: 'Bahasa Arab dari "Hari Minggu" adalah...', a: ['يَوْمُ الْأَحَدِ', 'يَوْمُ الْإِثْنَيْنِ', 'يَوْمُ الْجُمُعَةِ', 'يَوْمُ السَّبْتِ'], c: 0 },
+      { q: 'Arti dari "أُمٌّ" (Ummun) adalah...', a: ['Nenek', 'Bibi', 'Ibu', 'Adik'], c: 2 }
+    ],
+    matematika: [
+      { q: 'Hasil dari 15 × 8 + 20 adalah...', a: ['120', '140', '160', '180'], c: 1 },
+      { q: 'Jika 3x + 7 = 22, maka nilai x adalah...', a: ['3', '4', '5', '6'], c: 2 },
+      { q: 'Luas persegi dengan panjang sisi 12 cm adalah...', a: ['48 cm²', '124 cm²', '144 cm²', '24 cm²'], c: 2 },
+      { q: 'Hasil dari √196 adalah...', a: ['12', '13', '14', '16'], c: 2 },
+      { q: 'Sebuah segitiga memiliki alas 10 cm dan tinggi 8 cm. Luasnya adalah...', a: ['80 cm²', '40 cm²', '36 cm²', '18 cm²'], c: 1 },
+      { q: 'Bentuk desimal dari pecahan 3/4 adalah...', a: ['0,25', '0,50', '0,75', '0,80'], c: 2 },
+      { q: 'Keliling persegi panjang dengan panjang 15 cm dan lebar 10 cm adalah...', a: ['25 cm', '50 cm', '150 cm', '30 cm'], c: 1 },
+      { q: 'Hasil dari 2⁵ (2 pangkat 5) adalah...', a: ['10', '16', '32', '64'], c: 2 },
+      { q: '25% dari 200 adalah...', a: ['25', '40', '50', '75'], c: 2 },
+      { q: 'FPB dari 24 dan 36 adalah...', a: ['6', '8', '12', '18'], c: 2 },
+      { q: 'Jumlah besar ketiga sudut dalam segitiga adalah...', a: ['90°', '180°', '270°', '360°'], c: 1 },
+      { q: 'Hasil dari -12 + 27 adalah...', a: ['-39', '-15', '15', '39'], c: 2 },
+      { q: 'Sebuah mobil melaju dengan kecepatan 60 km/jam selama 2,5 jam. Jarak yang ditempuh adalah...', a: ['120 km', '140 km', '150 km', '180 km'], c: 2 },
+      { q: 'Bilangan prima terkecil yang lebih besar dari 10 adalah...', a: ['11', '12', '13', '15'], c: 0 },
+      { q: 'Volume kubus dengan panjang rusuk 5 cm adalah...', a: ['25 cm³', '75 cm³', '100 cm³', '125 cm³'], c: 3 }
+    ],
+    tahfiz: [
+      { q: 'Surah Al-Ikhlas terdiri dari berapa ayat?', a: ['3 ayat', '4 ayat', '5 ayat', '6 ayat'], c: 1 },
+      { q: 'Lanjutan ayat "قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ" adalah...', a: ['مِن شَرِّ مَا خَلَقَ', 'مَلِكِ النَّاسِ', 'لَمْ يَلِدْ وَلَمْ يُولَدْ', 'إِلَٰهِ النَّاسِ'], c: 0 },
+      { q: 'Surah apakah yang dikenal sebagai "Ummul Qur\'an" (induk Al-Qur\'an)?', a: ['Al-Baqarah', 'Al-Fatihah', 'Al-Ikhlas', 'Yasin'], c: 1 },
+      { q: 'Surah terpendek dalam Al-Qur\'an yang terdiri dari 3 ayat adalah...', a: ['An-Nasr', 'Al-Asr', 'Al-Kautsar', 'Al-Fil'], c: 2 },
+      { q: 'Ayat "إِنَّا أَعْطَيْنَاكَ الْكَوْثَرَ" merupakan ayat pertama dari surah...', a: ['Al-Ma\'un', 'Al-Kautsar', 'Al-Kafirun', 'Quraisy'], c: 1 },
+      { q: 'Surah An-Nas berada di urutan surah ke berapa dalam Al-Qur\'an?', a: ['112', '113', '114', '110'], c: 2 },
+      { q: 'Lanjutan ayat "وَالْعَصْرِ * إِنَّ الْإِنسَانَ لَفِي..." adalah...', a: ['خُسْرٍ', 'نَصْرٍ', 'صَبْرٍ', 'خَيْرٍ'], c: 0 },
+      { q: 'Surah Al-Fil menceritakan tentang pasukan bergajah yang dipimpin oleh...', a: ['Firaun', 'Namrud', 'Abrahah', 'Qarun'], c: 2 },
+      { q: 'Arti dari nama surah "Al-Falaq" adalah...', a: ['Manusia', 'Waktu Subuh', 'Gajah', 'Pertolongan'], c: 1 },
+      { q: 'Ayat "تَبَّتْ يَدَا أَبِي لَهَبٍ وَتَبَّ" terdapat dalam surah...', a: ['Al-Lahab / Al-Masad', 'Al-Kafirun', 'Al-Humazah', 'At-Takasur'], c: 0 },
+      { q: 'Juz ke-30 dalam Al-Qur\'an sering disebut juga sebagai...', a: ['Juz Tabarak', 'Juz Amma', 'Juz Qad Sami\'a', 'Juz Alif Lam Mim'], c: 1 },
+      { q: 'Surah An-Naba terdiri dari berapa ayat?', a: ['30 ayat', '35 ayat', '40 ayat', '45 ayat'], c: 2 },
+      { q: 'Lanjutan ayat "لَكُمْ دِينُكُمْ وَلِيَ..." adalah...', a: ['دِينِ', 'رَبِّي', 'نَصْرِي', 'قَلْبِي'], c: 0 },
+      { q: 'Surah yang ayat pertamanya berbunyi "أَرَأَيْتَ الَّذِي يُكَذِّبُ بِالدِّينِ" adalah...', a: ['Al-Qari\'ah', 'Al-Ma\'un', 'Al-Takasur', 'Al-Zalzalah'], c: 1 },
+      { q: 'Arti dari "Al-Qadr" dalam Surah Al-Qadr adalah...', a: ['Kemuliaan', 'Kemenangan', 'Kejujuran', 'Kesabaran'], c: 0 }
+    ],
+    indonesia: [
+      { q: 'Penulisan kata baku yang benar adalah...', a: ['Apotik', 'Apotek', 'Apoték', 'Apotikz'], c: 1 },
+      { q: 'Majas yang menyamakan benda mati seolah-olah hidup seperti manusia disebut...', a: ['Hiperbola', 'Metafora', 'Personifikasi', 'Simile'], c: 2 },
+      { q: 'Sinonim dari kata "akselerasi" adalah...', a: ['Perlambatan', 'Percepatan', 'Penghentian', 'Pengurangan'], c: 1 },
+      { q: 'Pantun dalam satu bait terdiri atas berapa baris?', a: ['2 baris', '3 baris', '4 baris', '6 baris'], c: 2 },
+      { q: 'Pada pantun, baris ke-1 dan ke-2 disebut...', a: ['Isi', 'Sampiran', 'Tema', 'Amanat'], c: 1 },
+      { q: 'Penulisan huruf kapital yang tepat terdapat pada kalimat...', a: ['Saya tinggal di kota bandung.', 'Adik membaca buku Bahasa indonesia.', 'Ibu pergi ke Pasar Baru hari Minggu.', 'Paman berangkat ke pulau jawa.'], c: 2 },
+      { q: 'Kata tanya yang digunakan untuk menanyakan alasan atau sebab adalah...', a: ['Bagaimana', 'Mengapa', 'Kapan', 'Di mana'], c: 1 },
+      { q: 'Antonim dari kata "optimis" adalah...', a: ['Pesimis', 'Realistis', 'Dinamis', 'Kritis'], c: 0 },
+      { q: 'Unsur intrinsik cerita yang berkaitan dengan waktu dan tempat kejadian disebut...', a: ['Alur', 'Tokoh', 'Latar', 'Sudut pandang'], c: 2 },
+      { q: 'Imbuhan "me-" pada kata dasar "sapu" menjadi...', a: ['Mesapu', 'Mensapu', 'Menyapu', 'Mengsapu'], c: 2 },
+      { q: 'Paragraf yang kalimat utamanya terletak di awal paragraf disebut paragraf...', a: ['Deduktif', 'Induktif', 'Campuran', 'Naratif'], c: 0 },
+      { q: 'Penulisan kata depan "di" yang benar untuk menunjukkan tempat adalah...', a: ['Disana', 'Dirumah', 'Di sekolah', 'Diatas'], c: 2 },
+      { q: 'Bentuk baku dari kata "resiko" adalah...', a: ['Risiko', 'Resiko', 'Riziko', 'Resico'], c: 0 },
+      { q: 'Ide pokok atau gagasan utama dari sebuah bacaan disebut...', a: ['Judul', 'Tema', 'Kesimpulan', 'Ringkasan'], c: 1 },
+      { q: 'Ungkapan "buah hati" memiliki makna...', a: ['Oleh-oleh', 'Anak kesayangan', 'Hasil karya', 'Sakit hati'], c: 1 }
+    ],
+    pancasila: [
+      { q: 'Lambang sila pertama Pancasila adalah...', a: ['Rantai', 'Bintang', 'Pohon Beringin', 'Kepala Banteng'], c: 1 },
+      { q: 'Bunyi sila ke-3 Pancasila adalah...', a: ['Kemanusiaan yang adil dan beradab', 'Persatuan Indonesia', 'Ketuhanan Yang Maha Esa', 'Keadilan sosial bagi seluruh rakyat Indonesia'], c: 1 },
+      { q: 'Hari Lahir Pancasila diperingati setiap tanggal...', a: ['1 Juni', '17 Agustus', '1 Oktober', '28 Oktober'], c: 0 },
+      { q: 'Semboyan "Bhinneka Tunggal Ika" artinya...', a: ['Bersatu kita teguh', 'Berbeda-beda tetapi tetap satu jua', 'Maju terus pantang mundur', 'Gotong royong membangun bangsa'], c: 1 },
+      { q: 'Musyawarah untuk mencapai mufakat merupakan pengamalan Pancasila sila ke-...', a: ['2', '3', '4', '5'], c: 2 },
+      { q: 'Lambang sila ke-5 Pancasila (Keadilan Sosial) adalah...', a: ['Kepala Banteng', 'Pohon Beringin', 'Padi dan Kapas', 'Rantai Emas'], c: 2 },
+      { q: 'Jumlah bulu pada leher burung Garuda Pancasila melambangkan tahun kemerdekaan yaitu...', a: ['17', '8', '45', '19'], c: 2 },
+      { q: 'Dasar negara Republik Indonesia adalah...', a: ['UUD 1945', 'Pancasila', 'Tap MPR', 'Proklamasi'], c: 1 },
+      { q: 'Menghormati teman yang sedang beribadah sesuai agamanya mencerminkan sila ke-...', a: ['1', '2', '3', '4'], c: 0 },
+      { q: 'Kegiatan kerja bakti membersihkan lingkungan sekolah merupakan wujud nilai...', a: ['Individualisme', 'Gotong royong', 'Kompetisi', 'Hedonisme'], c: 1 },
+      { q: 'Siapakah tokoh yang pertama kali mengemukakan istilah "Pancasila" pada 1 Juni 1945?', a: ['Moh. Hatta', 'Ir. Soekarno', 'Soepomo', 'Ki Hajar Dewantara'], c: 1 },
+      { q: 'Konstitusi tertulis yang menjadi hukum dasar negara Indonesia adalah...', a: ['KUHP', 'UUD NRI Tahun 1945', 'Perda', 'Perpres'], c: 1 },
+      { q: 'Sikap tidak membeda-bedakan teman berdasarkan suku atau ras sesuai dengan sila ke-...', a: ['2 dan 3', '1 dan 4', '4 dan 5', '1 dan 5'], c: 0 },
+      { q: 'Hak dan kewajiban warga negara harus dilaksanakan secara...', a: ['Berat sebelah', 'Seimbang', 'Terpaksa', 'Bebas tanpa aturan'], c: 1 },
+      { q: 'Hari Kesaktian Pancasila diperingati setiap tanggal...', a: ['1 Juni', '10 November', '1 Oktober', '20 Mei'], c: 2 }
+    ],
+    sunda: [
+      { q: 'Kecap "Punten" dina basa Sunda diucapkeun nalika urang rék...', a: ['Nganuhunkeun', 'Ménta idin / ngaliwat', 'Bungah', 'Ambek'], c: 1 },
+      { q: 'Basa Sunda lemesna tina kecap "dahar" (makan) pikeun batur nyaéta...', a: ['Neda', 'Tuang', 'Nyatu', 'Ngaleueut'], c: 1 },
+      { q: 'Kecap "Hatur nuhun" hartina dina basa Indonesia nyaéta...', a: ['Sama-sama', 'Maaf', 'Terima kasih', 'Selamat pagi'], c: 2 },
+      { q: 'Basa Sunda tina angka "salapan" nyaéta...', a: ['7', '8', '9', '10'], c: 2 },
+      { q: 'Kecap "Cai" dina basa Indonesia hartina...', a: ['Api', 'Angin', 'Air', 'Tanah'], c: 2 },
+      { q: 'Alat musik tradisional Sunda anu dijieun tina awi jeung digibrigkeun nyaéta...', a: ['Gamelan', 'Angklung', 'Sasando', 'Kolintang'], c: 1 },
+      { q: 'Basa Sunda lemesna tina kecap "saré" (tidur) pikeun sorangan nyaéta...', a: ['Kulem', 'Mondok', 'Héés', 'Gugah'], c: 1 },
+      { q: 'Kecap "Wilujeng énjing" diucapkeun dina waktu...', a: ['Pagi hari', 'Siang hari', 'Sore hari', 'Malam hari'], c: 0 },
+      { q: 'Kadaharan khas Sunda anu dijieun tina sampeu jeung digoréng buleud aya oncoman di jerona disebut...', a: ['Misro', 'Combro', 'Cireng', 'Cilok'], c: 1 },
+      { q: 'Kecap "Imah" dina basa Sunda hartina...', a: ['Jalan', 'Sekolah', 'Rumah', 'Pasar'], c: 2 },
+      { q: 'Basa Sunda tina "Kepala" (lemes) nyaéta...', a: ['Sirah', 'Mastaka', 'Soca', 'Cepil'], c: 1 },
+      { q: 'Kecap "Soca" dina basa Sunda hartina...', a: ['Telinga', 'Hidung', 'Mata', 'Mulut'], c: 2 },
+      { q: 'Paribasa "Kudu silih asah, silih asih, silih asuh" ngajarkeun urang pikeun...', a: ['Silih pikanyaah jeung silih bimbing', 'Silih saing', 'Hirup sorangan', 'Poho ka batur'], c: 0 },
+      { q: 'Kecap "Kamari" hartina dina basa Indonesia nyaéta...', a: ['Besok', 'Hari ini', 'Kemarin', 'Lusa'], c: 2 },
+      { q: 'Basa Sunda tina warna "Bodas" nyaéta...', a: ['Hitam', 'Putih', 'Merah', 'Biru'], c: 1 }
+    ]
+  };
+
+  // ============================================================
+  // 3. GAME DATA & CATALOGS
+  // ============================================================
+  const AVATAR_CATALOG = {
+    skins: [
+      { id: 'sk1', name: 'Cerah Hangat', color: '#f5cba7', price: 0 },
+      { id: 'sk2', name: 'Sawo Matang', color: '#d49a6a', price: 0 },
+      { id: 'sk3', name: 'Kuning Langsat', color: '#f9d8b4', price: 0 },
+      { id: 'sk4', name: 'Cokelat Eksotis', color: '#8d5524', price: 0 },
+      { id: 'sk5', name: 'Roblox Classic Yellow', color: '#f5cd30', price: 100 }
+    ],
+    shirts: [
+      { id: 'sh_plain_blue', name: 'Kaos Polos Biru', style: 'plain', color: '#2563eb', accent: '#1d4ed8', price: 0 },
+      { id: 'sh_plain_red', name: 'Kaos Polos Merah', style: 'plain', color: '#dc2626', accent: '#991b1b', price: 60 },
+      { id: 'sh_jersey_garuda', name: 'Jersey Bola Garuda #7', style: 'jersey', color: '#dc2626', accent: '#ffffff', num: '7', price: 250 },
+      { id: 'sh_jersey_blau', name: 'Jersey Bola Blaugrana #10', style: 'jersey', color: '#1e3a8a', accent: '#b91c1c', num: '10', price: 300 },
+      { id: 'sh_jersey_madrid', name: 'Jersey Bola Royal #9', style: 'jersey', color: '#f8fafc', accent: '#eab308', num: '9', price: 320 },
+      { id: 'sh_sweater_mint', name: 'Sweater Rajut Mint', style: 'sweater', color: '#10b981', accent: '#065f46', price: 180 },
+      { id: 'sh_sweater_cream', name: 'Sweater Hangat Cream', style: 'sweater', color: '#fde68a', accent: '#92400e', price: 180 },
+      { id: 'sh_hoodie_cyber', name: 'Hoodie Cyber Neon', style: 'hoodie', color: '#1e293b', accent: '#06b6d4', price: 280 },
+      { id: 'sh_batik', name: 'Kemeja Batik Nusantara', style: 'batik', color: '#78350f', accent: '#fbbf24', price: 350 }
+    ],
+    pants: [
+      { id: 'pt_jeans', name: 'Celana Jeans Biru', color: '#1e40af', price: 0 },
+      { id: 'pt_cargo', name: 'Celana Cargo Hitam', color: '#1f2937', price: 100 },
+      { id: 'pt_sport', name: 'Celana Bola Putih', color: '#e2e8f0', price: 120 },
+      { id: 'pt_chino', name: 'Chino Khaki', color: '#a16207', price: 140 },
+      { id: 'pt_neon', name: 'Trackpants Cyber', color: '#312e81', price: 200 }
+    ],
+    shoes: [
+      { id: 'so_sneaker_w', name: 'Sneakers Putih', color: '#f8fafc', sole: '#94a3b8', price: 0 },
+      { id: 'so_cleats', name: 'Sepatu Bola Pro', color: '#00b06f', sole: '#111827', price: 150 },
+      { id: 'so_high_red', name: 'High-Top Merah', color: '#ef4444', sole: '#ffffff', price: 180 },
+      { id: 'so_gold', name: 'Sepatu Emas Juara', color: '#f59e0b', sole: '#1e293b', price: 300 }
+    ],
+    hair: [
+      { id: 'hr_short', name: 'Pendek Rapi', type: 'short', color: '#1e1b18', price: 0 },
+      { id: 'hr_spiky', name: 'Spiky Anime', type: 'spiky', color: '#1e1b18', price: 120 },
+      { id: 'hr_blonde', name: 'Blonde Taper', type: 'spiky', color: '#eab308', price: 160 },
+      { id: 'hr_afro', name: 'Curly Afro', type: 'afro', color: '#292524', price: 150 },
+      { id: 'hr_cyber', name: 'Cyber Blue Hair', type: 'spiky', color: '#06b6d4', price: 240 },
+      { id: 'hr_peci', name: 'Peci Nasional', type: 'peci', color: '#111827', price: 140 }
+    ],
+    faces: [
+      { id: 'fc_smile', name: 'Senyum Ceria', type: 'smile', price: 0 },
+      { id: 'fc_cool', name: 'Keren / Smirk', type: 'cool', price: 90 },
+      { id: 'fc_wink', name: 'Wink Bintang', type: 'wink', price: 120 },
+      { id: 'fc_pro', name: 'Fokus Juara', type: 'serious', price: 150 },
+      { id: 'fc_star', name: 'Mata Bintang', type: 'star', price: 220 }
+    ],
+    accessories: [
+      { id: 'ac_none', name: 'Tanpa Aksesoris', type: 'none', price: 0 },
+      { id: 'ac_cap', name: 'Topi Baseball Merah', type: 'cap', color: '#ef4444', price: 120 },
+      { id: 'ac_glasses', name: 'Kacamata Hitam Cool', type: 'glasses', color: '#111827', price: 150 },
+      { id: 'ac_headphones', name: 'Headphone Gaming', type: 'headphones', color: '#3b82f6', price: 220 },
+      { id: 'ac_crown', name: 'Mahkota Emas Raja', type: 'crown', color: '#f59e0b', price: 450 },
+      { id: 'ac_wings', name: 'Sayap Malaikat Putih', type: 'wings', color: '#f8fafc', price: 500 },
+      { id: 'ac_jetpack', name: 'Jetpack Futuristik', type: 'jetpack', color: '#64748b', price: 600 }
+    ]
+  };
+
+  const BLASTER_ARENAS = [
+    { id: 'living_room', name: '🛋️ Ruang Tamu', desc: 'Sembunyi di balik sofa & meja tamu' },
+    { id: 'office', name: '🏢 Gedung Kantor', desc: 'Adu tembak di antara meja kerja & pilar' },
+    { id: 'street', name: '🛣️ Jalanan Kota', desc: 'Berlindung di balik pembatas jalan & mobil' },
+    { id: 'park', name: '🌳 Taman Kota', desc: 'Arena terbuka dengan pohon & bangku taman' },
+    { id: 'warehouse', name: '📦 Gudang Taktis', desc: 'Peti kayu & bunker taktis klasik' }
+  ];
+  const BLASTERS = [
+    { id: 'bl_jolt', name: 'Pocket Jolt', dmg: 35, rate: 550, mag: 6, speed: 34, color: '#3b82f6', accent: '#f97316', price: 0, desc: 'Blaster ringan pemula.' },
+    { id: 'bl_strong', name: 'Strongarm Revolver', dmg: 45, rate: 420, mag: 8, speed: 38, color: '#2563eb', accent: '#f59e0b', price: 180, desc: 'Revolver 8 dart cepat.' },
+    { id: 'bl_stryfe', name: 'Stryfe Semi-Auto', dmg: 50, rate: 280, mag: 12, speed: 42, color: '#f97316', accent: '#1e293b', price: 320, desc: 'Tembakan semi-otomatis responsif.' },
+    { id: 'bl_retal', name: 'Retaliator Tactical', dmg: 60, rate: 300, mag: 15, speed: 46, color: '#0ea5e9', accent: '#f8fafc', price: 480, desc: 'Akurasi tinggi jarak jauh.' },
+    { id: 'bl_rampage', name: 'Rampage Drum', dmg: 55, rate: 220, mag: 25, speed: 45, color: '#1d4ed8', accent: '#fb923c', price: 650, desc: 'Drum mag besar untuk berondong.' },
+    { id: 'bl_hyper', name: 'Hyperfire Motorized', dmg: 48, rate: 140, mag: 30, speed: 48, color: '#ea580c', accent: '#334155', price: 850, desc: 'Laju tembak super cepat.' },
+    { id: 'bl_mega', name: 'Mega Centurion', dmg: 100, rate: 650, mag: 6, speed: 58, color: '#dc2626', accent: '#facc15', price: 1100, desc: '1-shot KO sniper blaster!' },
+    { id: 'bl_titan', name: 'Titan CS-50 Gatling', dmg: 65, rate: 110, mag: 50, speed: 52, color: '#10b981', accent: '#111827', price: 1500, desc: 'Blaster legendaris 50-dart!' }
+  ];
+  const BLASTER_ACCESSORIES = [
+    { id: 'ba_scope', name: 'Red Dot Scope', bonusDesc: '+15% Kecepatan Dart', price: 150, speedMult: 1.15 },
+    { id: 'ba_barrel', name: 'Extended Barrel', bonusDesc: '+20 Damage', price: 220, dmgAdd: 20 },
+    { id: 'ba_drum', name: 'Extended Drum Mag', bonusDesc: '+10 Kapasitas Mag', price: 250, magAdd: 10 },
+    { id: 'ba_grip', name: 'Tactical Rapid Grip', bonusDesc: '+20% Fire Rate', price: 280, rateMult: 0.8 }
+  ];
+
+  const CARS = [
+{ id: 'car_hatch', name: 'Apex Civic Hatch', speed: 68, accel: 70, balance: 75, color: '#3b82f6', price: 0, desc: 'Lincah & seimbang di tikungan.' },
+    { id: 'car_coupe', name: 'Drift Supra GT', speed: 80, accel: 78, balance: 74, color: '#ef4444', price: 280, desc: 'Kencang di trek lurus.' },
+    { id: 'car_muscle', name: 'V8 Mustang Beast', speed: 86, accel: 84, balance: 68, color: '#f59e0b', price: 460, desc: 'Akselerasi brutal.' },
+    { id: 'car_super', name: 'Huracan Aero V10', speed: 94, accel: 90, balance: 88, color: '#10b981', price: 780, desc: 'Supercar aerodinamis.' },
+    { id: 'car_hyper', name: 'Hyperion F1-X', speed: 100, accel: 96, balance: 95, color: '#8b5cf6', price: 1250, desc: 'Kecepatan puncak maksimal!' }
+  ];
+  const CAR_ACCESSORIES = [
+    { id: 'ca_tires', name: 'Ban Racing Slick', part: 'tires', bonus: '+12 Balance', price: 140, balance: 12 },
+    { id: 'ca_spoiler', name: 'Spoiler Carbon GT', part: 'spoiler', bonus: '+8 Speed, +6 Balance', price: 200, speed: 8, balance: 6 },
+    { id: 'ca_bodykit', name: 'Widebody Kit Aero', part: 'bodykit', bonus: '+10 Speed, +6 Accel', price: 260, speed: 10, accel: 6 },
+    { id: 'ca_rims', name: 'Velg Alloy Emas', part: 'rims', bonus: '+8 Accel', price: 160, accel: 8 }
+  ];
+
+  const MOTOS = [
+    { id: 'mt_250', name: 'Ninja 250R Street', speed: 70, accel: 72, balance: 78, color: '#22c55e', price: 0, desc: 'Motor sport ringan mudah dikendalikan.' },
+    { id: 'mt_600', name: 'R6 Supersport', speed: 82, accel: 80, balance: 80, color: '#2563eb', price: 290, desc: 'Stabil saat miring di tikungan.' },
+    { id: 'mt_1000', name: 'Panigale V4R', speed: 92, accel: 89, balance: 84, color: '#dc2626', price: 580, desc: 'Tenaga mesin V4 Italia.' },
+    { id: 'mt_gp', name: 'GP-Prototype #93', speed: 99, accel: 96, balance: 94, color: '#f97316', price: 1150, desc: 'Motor kelas MotoGP juara dunia.' }
+  ];
+  const MOTO_ACCESSORIES = [
+    { id: 'ma_tires', name: 'Ban Slick MotoGP', part: 'tires', bonus: '+12 Balance', price: 140, balance: 12 },
+    { id: 'ma_wing', name: 'Winglet / Spoiler Aero', part: 'spoiler', bonus: '+8 Speed, +6 Balance', price: 210, speed: 8, balance: 6 },
+    { id: 'ma_fairing', name: 'Bodykit Carbon Fairing', part: 'bodykit', bonus: '+10 Speed', price: 250, speed: 10 },
+    { id: 'ma_livery', name: 'Livery Factory Team', part: 'livery', bonus: '+8 Accel', price: 180, accel: 8 }
+  ];
+
+  // ============================================================
+  // 4. FOOTBALL MANAGER: 1000 DISGUISED REAL PLAYERS & 35 TEAMS
+  // ============================================================
+  const STAR_PLAYERS_SEED = [
+    ['K. Mbapee', 'ST', 92, 'Prancis'], ['E. Haalund', 'ST', 91, 'Norwegia'], ['V. Juniour', 'LW', 91, 'Brasil'],
+    ['J. Bellinghom', 'CAM', 90, 'Inggris'], ['R. Rodrii', 'CDM', 91, 'Spanyol'], ['L. Yamall', 'RW', 87, 'Spanyol'],
+    ['M. Saloh', 'RW', 90, 'Mesir'], ['K. De Bruine', 'CAM', 90, 'Belgia'], ['H. Kanee', 'ST', 90, 'Inggris'],
+    ['B. Sakaa', 'RW', 88, 'Inggris'], ['P. Fodenn', 'CAM', 88, 'Inggris'], ['L. Martines', 'ST', 89, 'Argentina'],
+    ['F. Valverdee', 'CM', 89, 'Uruguay'], ['J. Musialaa', 'CAM', 88, 'Jerman'], ['F. Wirtzz', 'CAM', 88, 'Jerman'],
+    ['W. Salibaa', 'CB', 88, 'Prancis'], ['V. Van Diyk', 'CB', 89, 'Belanda'], ['R. Diass', 'CB', 88, 'Portugal'],
+    ['A. Beckerr', 'GK', 89, 'Brasil'], ['T. Courtoiss', 'GK', 90, 'Belgia'], ['G. Donnaruma', 'GK', 89, 'Italia'],
+    ['T. Alexander', 'RB', 87, 'Inggris'], ['A. Hakimy', 'RB', 86, 'Maroko'], ['T. Hernandes', 'LB', 87, 'Prancis'],
+    ['A. Daviess', 'LB', 85, 'Kanada'], ['D. Ricee', 'CDM', 87, 'Inggris'], ['M. Odegaurd', 'CAM', 89, 'Norwegia'],
+    ['B. Fernandess', 'CAM', 87, 'Portugal'], ['C. Ronaldy', 'ST', 88, 'Portugal'], ['L. Messy', 'RW', 89, 'Argentina'],
+    ['N. Neymur', 'LW', 87, 'Brasil'], ['R. Lewandowsky', 'ST', 88, 'Polandia'], ['L. Modrik', 'CM', 86, 'Kroasia'],
+    ['A. Griezman', 'CAM', 88, 'Prancis'], ['R. Leaoo', 'LW', 86, 'Portugal'], ['K. Kvarats', 'LW', 86, 'Georgia'],
+    ['V. Osimhenn', 'ST', 87, 'Nigeria'], ['J. Alvarezz', 'ST', 86, 'Argentina'], ['E. Camavingaa', 'CM', 85, 'Prancis'],
+    ['A. Tchouameni', 'CDM', 85, 'Prancis'], ['G. Gavi', 'CM', 84, 'Spanyol'], ['P. Pedrii', 'CM', 87, 'Spanyol'],
+    ['C. Palmerr', 'CAM', 86, 'Inggris'], ['M. Olisee', 'RW', 84, 'Prancis'], ['N. Williamss', 'LW', 85, 'Spanyol'],
+    ['J. Frimpongg', 'RB', 85, 'Belanda'], ['J. Gvardioll', 'LB', 85, 'Kroasia'], ['A. Bastony', 'CB', 87, 'Italia'],
+    ['G. Magahaes', 'CB', 86, 'Brasil'], ['E. Martines', 'GK', 87, 'Argentina'], ['J. Oblakk', 'GK', 88, 'Slovenia'],
+    ['M. Marselino', 'CAM', 79, 'Indonesia'], ['J. Idzess', 'CB', 80, 'Indonesia'], ['M. Paess', 'GK', 81, 'Indonesia'],
+    ['P. Arhann', 'LB', 78, 'Indonesia'], ['A. Mangkualam', 'RB', 78, 'Indonesia'], ['R. Oratmangoen', 'LW', 79, 'Indonesia'],
+    ['T. Hayee', 'CM', 80, 'Indonesia'], ['C. Verdonkk', 'LB', 80, 'Indonesia'], ['R. Struickk', 'ST', 78, 'Indonesia']
+  ];
+
+  const FIRST_INIT = ['A.','B.','C.','D.','E.','F.','G.','H.','I.','J.','K.','L.','M.','N.','O.','P.','R.','S.','T.','V.','W.','Y.','Z.'];
+  const LAST_PREFIX = ['Silva','Sant','Cost','Roch','Mour','Fern','Pere','Gom','Lop','Mart','Rodrig','Gar','Hern','Jim','Alv','Mor','Mun','Ram','Torres','Vasq','Berr','Ross','Cont','Espos','Bian','Rom','Ricc','Gall','Mar','Greco','Mull','Schm','Schn','Fisch','Web','Mey','Wagn','Beck','Hoff','Kimm','Sane','Gnab','Brant','Havert','Konat','Upame','Dembe','Kound','Pavard','Giroud','Thuram','Zaire','Barco','Cheva','Onan','Rashf','Shawy','Magui','Maino','Garnac','Hojlun','Tonali','Barella','Dimarc','Chies','Vlahov','Zieli','Odeg','Saka','Marti','Tross','Hav','Jesus','Kubo','Mitoma','Endo','Son','Kim','Lee','Hwang','Taremi','Pulisi','Reyna','Diaz','Valen','Caiced','Enzo','MacAl','Nunez','Gakpo','Reijn','Dumfr','Ake','DeLigt','Koop'];
+  const LAST_SUFFIX = ['a','o','y','ez','es','ini','etti','er','mann','au','eau','son','sen','ic','vic','ski','kov','i','u','an','on'];
+  const NATIONS = ['Indonesia','Inggris','Spanyol','Prancis','Brasil','Argentina','Jerman','Italia','Belanda','Portugal','Jepang','Korea','Belgia','Kroasia','Maroko'];
+  const POS_LIST = ['GK','CB','LB','RB','CDM','CM','CAM','LW','RW','ST'];
+
+  function generate1000Players() {
+    const list = [];
+    let id = 1;
+    for (const [name, pos, ovr, nat] of STAR_PLAYERS_SEED) {
+      const price = Math.round(Math.pow(Math.max(1, ovr - 58), 1.55) * 4.5);
+      list.push({ id: 'p_' + (id++), name, pos, ovr, nat, price });
+    }
+    let seed = 42197;
+    const rand = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+    while (list.length < 1000) {
+      const fi = FIRST_INIT[Math.floor(rand() * FIRST_INIT.length)];
+      const lp = LAST_PREFIX[Math.floor(rand() * LAST_PREFIX.length)];
+      const ls = LAST_SUFFIX[Math.floor(rand() * LAST_SUFFIX.length)];
+      const name = `${fi} ${lp}${ls}`;
+      const pos = POS_LIST[Math.floor(rand() * POS_LIST.length)];
+      const ovr = Math.floor(62 + Math.pow(rand(), 1.35) * 26);
+      const nat = NATIONS[Math.floor(rand() * NATIONS.length)];
+      const price = Math.round(Math.pow(Math.max(1, ovr - 58), 1.5) * 4) + 40;
+      list.push({ id: 'p_' + (id++), name, pos, ovr, nat, price });
+    }
+    return list;
+  }
+  const TRANSFER_MARKET = generate1000Players();
+
+  const FORMATIONS = {
+    '4-3-3': [
+      { role: 'GK', x: 50, y: 88 },
+      { role: 'LB', x: 18, y: 70 }, { role: 'CB', x: 38, y: 73 }, { role: 'CB', x: 62, y: 73 }, { role: 'RB', x: 82, y: 70 },
+      { role: 'CM', x: 26, y: 48 }, { role: 'CDM', x: 50, y: 54 }, { role: 'CM', x: 74, y: 48 },
+      { role: 'LW', x: 20, y: 22 }, { role: 'ST', x: 50, y: 16 }, { role: 'RW', x: 80, y: 22 }
+    ],
+    '4-4-2': [
+      { role: 'GK', x: 50, y: 88 },
+      { role: 'LB', x: 18, y: 70 }, { role: 'CB', x: 38, y: 73 }, { role: 'CB', x: 62, y: 73 }, { role: 'RB', x: 82, y: 70 },
+      { role: 'LW', x: 18, y: 45 }, { role: 'CM', x: 40, y: 48 }, { role: 'CM', x: 60, y: 48 }, { role: 'RW', x: 82, y: 45 },
+      { role: 'ST', x: 37, y: 18 }, { role: 'ST', x: 63, y: 18 }
+    ],
+    '4-2-3-1': [
+      { role: 'GK', x: 50, y: 88 },
+      { role: 'LB', x: 18, y: 72 }, { role: 'CB', x: 38, y: 74 }, { role: 'CB', x: 62, y: 74 }, { role: 'RB', x: 82, y: 72 },
+      { role: 'CDM', x: 36, y: 55 }, { role: 'CDM', x: 64, y: 55 },
+      { role: 'LW', x: 20, y: 34 }, { role: 'CAM', x: 50, y: 35 }, { role: 'RW', x: 80, y: 34 },
+      { role: 'ST', x: 50, y: 15 }
+    ],
+    '3-5-2': [
+      { role: 'GK', x: 50, y: 88 },
+      { role: 'CB', x: 26, y: 73 }, { role: 'CB', x: 50, y: 75 }, { role: 'CB', x: 74, y: 73 },
+      { role: 'LB', x: 15, y: 48 }, { role: 'CDM', x: 38, y: 53 }, { role: 'CAM', x: 50, y: 37 }, { role: 'CDM', x: 62, y: 53 }, { role: 'RB', x: 85, y: 48 },
+      { role: 'ST', x: 37, y: 18 }, { role: 'ST', x: 63, y: 18 }
+    ]
+  };
+
+  const AI_CLUB_NAMES = [
+    'Garuda United', 'Persib Legend', 'Madriista Royal', 'Catalan Blau', 'Man Cityzens', 'Red Devils FC',
+    'Anfield Reds', 'Gunners North', 'London Blues', 'Bavaria Munich', 'Dortmund Gelb', 'Paris Saint',
+    'Inter Nerazzurri', 'Milan Rossoneri', 'Turin Bianconeri', 'Naples Azzurri', 'Roma Lupo', 'Lisbon Eagles',
+    'Porto Dragons', 'Amsterdam Ajax', 'Rotterdam Fey', 'Atletico Rojo', 'Sevilla Nervion', 'Lyon Kids',
+    'Marseille OM', 'Leverkusen X', 'Leipzig Bulls', 'Osaka Gamba', 'Seoul Dragons', 'Riyadh Crescent',
+    'Miami Flamingo', 'Jakarta Tigers', 'Surabaya Heroes', 'Bandung Maung'
+  ];
+
+  // ============================================================
+  // 5. STATE & PERSISTENCE
+  // ============================================================
+  function createDefaultStarterSquad() {
+    const starterSpecs = [
+      ['R. Pratama', 'GK', 65], ['B. Santoso', 'LB', 64], ['A. Wijaya', 'CB', 66], ['D. Kurnia', 'CB', 65], ['F. Hakim', 'RB', 64],
+      ['E. Saputra', 'CM', 66], ['H. Nugroho', 'CDM', 65], ['I. Ramadhan', 'CM', 65],
+      ['S. Maulana', 'LW', 67], ['T. Hidayat', 'ST', 67], ['K. Aditya', 'RW', 66]
+    ];
+    return starterSpecs.map((s, idx) => ({
+      id: 'starter_' + idx, name: s[0], pos: s[1], ovr: s[2], nat: 'Indonesia', price: 50
+    }));
+  }
+
+  function createDefaultLeague(clubName) {
+    const teams = [{ id: 'user', name: clubName, ovr: 66, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }];
+    AI_CLUB_NAMES.forEach((n, i) => {
+      teams.push({
+        id: 'ai_' + i,
+        name: n,
+        ovr: 65 + Math.floor((i * 7) % 24),
+        p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0
+      });
+    });
+    return { matchday: 1, teams };
+  }
+
+  const DEFAULT_STATE = {
+    playerName: 'Pelajar Juara',
+    coins: 350,
+    muted: false,
+    bestQuizPct: 0,
+    totalAnswered: 0,
+    avatar: {
+      skin: 'sk1', shirt: 'sh_plain_blue', pants: 'pt_jeans', shoes: 'so_sneaker_w',
+      hair: 'hr_short', face: 'fc_smile', accessory: 'ac_none',
+      owned: ['sk1','sk2','sk3','sk4','sh_plain_blue','pt_jeans','so_sneaker_w','hr_short','fc_smile','ac_none']
+    },
+    fm: {
+      clubName: 'Nusantara FC',
+      formation: '4-3-3',
+      tactic: 'balanced',
+      squad: createDefaultStarterSquad(),
+      lineup: Array.from({ length: 11 }, (_, i) => 'starter_' + i),
+      league: createDefaultLeague('Nusantara FC')
+    },
+    blaster: {
+      equipped: 'bl_jolt',
+      arena: 'living_room',
+      ownedBlasters: ['bl_jolt'],
+      ownedAcc: [],
+      equippedAcc: [],
+      stage: 1,
+      highScore: 0
+    },
+    carracing: {
+      equipped: 'car_hatch',
+      ownedCars: ['car_hatch'],
+      ownedAcc: [],
+      equippedAcc: [],
+      wins: 0
+    },
+    motogp: {
+      equipped: 'mt_250',
+      ownedMotos: ['mt_250'],
+      ownedAcc: [],
+      equippedAcc: [],
+      wins: 0
+    }
+  };
+
+  let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+  function loadState() {
+    try {
+      const raw = localStorage.getItem('edu_games_3d_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        state = {
+          ...DEFAULT_STATE,
+          ...parsed,
+          avatar: { ...DEFAULT_STATE.avatar, ...(parsed.avatar || {}) },
+          fm: { ...DEFAULT_STATE.fm, ...(parsed.fm || {}) },
+          blaster: { ...DEFAULT_STATE.blaster, ...(parsed.blaster || {}) },
+          carracing: { ...DEFAULT_STATE.carracing, ...(parsed.carracing || {}) },
+          motogp: { ...DEFAULT_STATE.motogp, ...(parsed.motogp || {}) }
+        };
+      }
+    } catch (e) {}
+  }
+  function saveState() {
+    try { localStorage.setItem('edu_games_3d_v1', JSON.stringify(state)); } catch (e) {}
+    updateTopUI();
+  }
+  loadState();
+
+  function updateTopUI() {
+    document.getElementById('ui-coins').textContent = state.coins.toLocaleString('id-ID');
+    document.getElementById('ui-player-name').textContent = state.playerName;
+    document.getElementById('ui-best-quiz').textContent = state.bestQuizPct + '%';
+    document.getElementById('ui-total-answered').textContent = state.totalAnswered;
+    document.getElementById('btn-mute').textContent = state.muted ? '🔇' : '🔊';
+  }
+  function toggleMute() {
+    state.muted = !state.muted;
+    saveState();
+    syncMenuBgm();
+    showToast(state.muted ? 'Suara dimatikan' : 'Suara diaktifkan');
+  }
+  function showToast(msg, type = 'info') {
+    const el = document.createElement('div');
+    const bg = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-[#232732] border border-[#333847]';
+    el.className = `${bg} text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-lg pointer-events-auto transition transform`;
+    el.textContent = msg;
+    document.getElementById('toast-container').appendChild(el);
+    setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2600);
+  }
+
+  document.getElementById('btn-mobile-menu').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.toggle('-translate-x-full');
+  });
+
+  // ============================================================
+  // 6. 3D ENGINE CLEANUP & NAVIGATION
+  // ============================================================
+  let currentView = 'home';
+  let active3DStop = null;
+  let avatarRenderer = null, avatarAnimId = null;
+
+  function stopActive3D() {
+    if (active3DStop) { try { active3DStop(); } catch (e) {} active3DStop = null; }
+  }
+  function stopAvatar3D() {
+    if (avatarAnimId) { cancelAnimationFrame(avatarAnimId); avatarAnimId = null; }
+    if (avatarRenderer) { try { avatarRenderer.dispose(); } catch (e) {} avatarRenderer = null; }
+  }
+
+  function navigate(view) {
+    sfxClick();
+    stopActive3D();
+    stopAvatar3D();
+    currentView = view;
+    document.getElementById('sidebar').classList.add('-translate-x-full');
+    document.querySelectorAll('.rbx-sidebar-item').forEach(el => {
+      el.classList.toggle('active', el.dataset.nav === view);
+    });
+    ['home', 'avatar', 'football', 'blaster', 'carracing', 'motogp'].forEach(v => {
+      document.getElementById('view-' + v).classList.toggle('hidden', v !== view);
+    });
+    if (view === 'home') renderHome();
+    else if (view === 'avatar') renderAvatarStudio();
+    else if (view === 'football') renderFootballManager();
+    else if (view === 'blaster') renderBlasterView();
+    else if (view === 'carracing') renderCarRacingView();
+    else if (view === 'motogp') renderMotoGPView();
+    syncMenuBgm();
+  }
+
+  function handleGlobalSearch(q) {
+    const term = q.trim().toLowerCase();
+    if (!term) { if (currentView === 'home') renderHome(); return; }
+    if (currentView !== 'home') navigate('home');
+    renderHome(term);
+  }
+
+  // ============================================================
+  // 7. ROBLOX-STYLE 3D AVATAR BUILDER (Three.js)
+  // ============================================================
+  function makeFaceTexture(faceType, skinColor) {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = skinColor;
+    ctx.fillRect(0, 0, 256, 256);
+
+    ctx.fillStyle = '#111827';
+    ctx.strokeStyle = '#111827';
+    ctx.lineWidth = 10;
+    ctx.lineCap = 'round';
+
+    if (faceType === 'smile') {
+      ctx.beginPath(); ctx.ellipse(85, 105, 13, 18, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(171, 105, 13, 18, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(89, 99, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(175, 99, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(128, 138, 42, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    } else if (faceType === 'cool') {
+      ctx.beginPath(); ctx.moveTo(65, 86); ctx.lineTo(105, 95); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(191, 86); ctx.lineTo(151, 95); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(85, 112, 13, 12, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(171, 112, 13, 12, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(95, 162); ctx.quadraticCurveTo(135, 175, 168, 148); ctx.stroke();
+    } else if (faceType === 'wink') {
+      ctx.beginPath(); ctx.ellipse(85, 108, 13, 17, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(171, 112, 18, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+      ctx.beginPath(); ctx.arc(128, 142, 38, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    } else if (faceType === 'serious') {
+      ctx.beginPath(); ctx.moveTo(65, 88); ctx.lineTo(105, 100); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(191, 88); ctx.lineTo(151, 100); ctx.stroke();
+      ctx.fillRect(72, 106, 26, 12);
+      ctx.fillRect(158, 106, 26, 12);
+      ctx.beginPath(); ctx.moveTo(96, 162); ctx.lineTo(160, 162); ctx.stroke();
+    } else if (faceType === 'star') {
+      const drawStar = (cx, cy, r) => {
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        for (let i = 0; i < 5; i++) {
+          ctx.lineTo(cx + r * Math.cos((18 + i * 72) * Math.PI / 180), cy - r * Math.sin((18 + i * 72) * Math.PI / 180));
+          ctx.lineTo(cx + (r / 2.2) * Math.cos((54 + i * 72) * Math.PI / 180), cy - (r / 2.2) * Math.sin((54 + i * 72) * Math.PI / 180));
+        }
+        ctx.closePath(); ctx.fill();
+      };
+      drawStar(85, 108, 22);
+      drawStar(171, 108, 22);
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath(); ctx.arc(128, 148, 32, 0, Math.PI); ctx.fill();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  function makeShirtTexture(shirt) {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = shirt.color;
+    ctx.fillRect(0, 0, 256, 256);
+    if (shirt.style === 'jersey') {
+      ctx.fillStyle = shirt.accent;
+      ctx.fillRect(0, 0, 40, 256);
+      ctx.fillRect(216, 0, 40, 256);
+      ctx.fillRect(0, 0, 256, 26);
+      ctx.font = 'bold 110px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(shirt.num || '10', 128, 138);
+    } else if (shirt.style === 'sweater') {
+      ctx.strokeStyle = shirt.accent;
+      ctx.lineWidth = 10;
+      for (let y = 30; y < 256; y += 36) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
+      }
+    } else if (shirt.style === 'hoodie') {
+      ctx.fillStyle = shirt.accent;
+      ctx.fillRect(114, 0, 28, 256);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(54, 175, 148, 65);
+    } else if (shirt.style === 'batik') {
+      ctx.fillStyle = shirt.accent;
+      for (let x = 20; x < 256; x += 48) {
+        for (let y = 20; y < 256; y += 48) {
+          ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  function buildRobloxAvatarMesh(cfg = state.avatar) {
+    const group = new THREE.Group();
+    const skinObj = AVATAR_CATALOG.skins.find(s => s.id === cfg.skin) || AVATAR_CATALOG.skins[0];
+    const shirtObj = AVATAR_CATALOG.shirts.find(s => s.id === cfg.shirt) || AVATAR_CATALOG.shirts[0];
+    const pantsObj = AVATAR_CATALOG.pants.find(s => s.id === cfg.pants) || AVATAR_CATALOG.pants[0];
+    const shoesObj = AVATAR_CATALOG.shoes.find(s => s.id === cfg.shoes) || AVATAR_CATALOG.shoes[0];
+    const hairObj = AVATAR_CATALOG.hair.find(s => s.id === cfg.hair) || AVATAR_CATALOG.hair[0];
+    const faceObj = AVATAR_CATALOG.faces.find(s => s.id === cfg.face) || AVATAR_CATALOG.faces[0];
+    const accObj = AVATAR_CATALOG.accessories.find(s => s.id === cfg.accessory) || AVATAR_CATALOG.accessories[0];
+
+    const skinMat = new THREE.MeshStandardMaterial({ color: skinObj.color, roughness: 0.6 });
+    const faceTex = makeFaceTexture(faceObj.type, skinObj.color);
+    const headMats = [
+      skinMat, skinMat, skinMat, skinMat,
+      new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.5 }),
+      skinMat
+    ];
+
+    const shirtTex = makeShirtTexture(shirtObj);
+    const shirtPlainMat = new THREE.MeshStandardMaterial({ color: shirtObj.color, roughness: 0.7 });
+    const torsoMats = [
+      shirtPlainMat, shirtPlainMat, shirtPlainMat, shirtPlainMat,
+      new THREE.MeshStandardMaterial({ map: shirtTex, roughness: 0.6 }),
+      new THREE.MeshStandardMaterial({ map: shirtTex, roughness: 0.6 })
+    ];
+    const pantsMat = new THREE.MeshStandardMaterial({ color: pantsObj.color, roughness: 0.75 });
+    const shoeMat = new THREE.MeshStandardMaterial({ color: shoesObj.color, roughness: 0.5 });
+    const soleMat = new THREE.MeshStandardMaterial({ color: shoesObj.sole, roughness: 0.8 });
+
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.3, 0.65), torsoMats);
+    torso.position.y = 1.65;
+    group.add(torso);
+
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 0.85), headMats);
+    head.position.y = 2.78;
+    group.add(head);
+
+    const armGeo = new THREE.BoxGeometry(0.45, 1.2, 0.5);
+    const leftArm = new THREE.Group();
+    leftArm.position.set(-0.88, 2.2, 0);
+    const lArmSleeve = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.6, 0.52), shirtPlainMat);
+    lArmSleeve.position.y = -0.25;
+    const lArmSkin = new THREE.Mesh(armGeo, skinMat);
+    lArmSkin.position.y = -0.55;
+    leftArm.add(lArmSleeve, lArmSkin);
+    group.add(leftArm);
+
+    const rightArm = new THREE.Group();
+    rightArm.position.set(0.88, 2.2, 0);
+    const rArmSleeve = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.6, 0.52), shirtPlainMat);
+    rArmSleeve.position.y = -0.25;
+    const rArmSkin = new THREE.Mesh(armGeo, skinMat);
+    rArmSkin.position.y = -0.55;
+    rightArm.add(rArmSleeve, rArmSkin);
+    group.add(rightArm);
+
+    const makeLeg = (x) => {
+      const leg = new THREE.Group();
+      leg.position.set(x, 1.0, 0);
+      const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.95, 0.58), pantsMat);
+      thigh.position.y = -0.45;
+      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.28, 0.68), shoeMat);
+      shoe.position.set(0, -0.95, 0.04);
+      const sole = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.08, 0.70), soleMat);
+      sole.position.set(0, -1.08, 0.04);
+      leg.add(thigh, shoe, sole);
+      return leg;
+    };
+    const leftLeg = makeLeg(-0.31);
+    const rightLeg = makeLeg(0.31);
+    group.add(leftLeg, rightLeg);
+
+    const hairMat = new THREE.MeshStandardMaterial({ color: hairObj.color, roughness: 0.6 });
+    if (hairObj.type === 'short') {
+      const h = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.22, 0.9), hairMat);
+      h.position.set(0, 3.22, 0);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.6, 0.18), hairMat);
+      back.position.set(0, 2.9, -0.42);
+      group.add(h, back);
+    } else if (hairObj.type === 'spiky') {
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.24, 0.9), hairMat);
+      base.position.set(0, 3.22, 0);
+      group.add(base);
+      for (let i = -1; i <= 1; i++) {
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.42, 4), hairMat);
+        spike.position.set(i * 0.24, 3.44, 0.08);
+        spike.rotation.x = 0.25;
+        group.add(spike);
+      }
+    } else if (hairObj.type === 'afro') {
+      const afro = new THREE.Mesh(new THREE.SphereGeometry(0.66, 16, 16), hairMat);
+      afro.position.set(0, 3.05, -0.05);
+      group.add(afro);
+    } else if (hairObj.type === 'peci') {
+      const peci = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.36, 0.88), hairMat);
+      peci.position.set(0, 3.28, 0);
+      group.add(peci);
+    }
+
+    const accMat = new THREE.MeshStandardMaterial({ color: accObj.color || '#ffffff', roughness: 0.4, metalness: 0.2 });
+    if (accObj.type === 'cap') {
+      const dome = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.3, 0.92), accMat);
+      dome.position.set(0, 3.3, 0);
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.08, 0.55), accMat);
+      visor.position.set(0, 3.18, 0.55);
+      group.add(dome, visor);
+    } else if (accObj.type === 'glasses') {
+      const lLens = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 0.08), accMat);
+      lLens.position.set(-0.2, 2.84, 0.45);
+      const rLens = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 0.08), accMat);
+      rLens.position.set(0.2, 2.84, 0.45);
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, 0.06), accMat);
+      bridge.position.set(0, 2.86, 0.45);
+      group.add(lLens, rLens, bridge);
+    } else if (accObj.type === 'headphones') {
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.06, 8, 20, Math.PI), accMat);
+      band.position.set(0, 2.95, 0);
+      const cupL = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.14, 16), accMat);
+      cupL.rotation.z = Math.PI / 2; cupL.position.set(-0.48, 2.78, 0);
+      const cupR = cupL.clone(); cupR.position.set(0.48, 2.78, 0);
+      group.add(band, cupL, cupR);
+    } else if (accObj.type === 'crown') {
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.18, 8), accMat);
+      band.position.set(0, 3.38, 0);
+      group.add(band);
+      for (let i = 0; i < 4; i++) {
+        const pt = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.24, 4), accMat);
+        const ang = (i * Math.PI) / 2;
+        pt.position.set(Math.cos(ang) * 0.32, 3.55, Math.sin(ang) * 0.32);
+        group.add(pt);
+      }
+    } else if (accObj.type === 'wings') {
+      const wL = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 0.12), accMat);
+      wL.position.set(-0.8, 1.9, -0.45); wL.rotation.y = 0.35; wL.rotation.z = 0.25;
+      const wR = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 0.12), accMat);
+      wR.position.set(0.8, 1.9, -0.45); wR.rotation.y = -0.35; wR.rotation.z = -0.25;
+      group.add(wL, wR);
+    } else if (accObj.type === 'jetpack') {
+      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.95, 0.45), accMat);
+      pack.position.set(0, 1.7, -0.5);
+      const thrL = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.45, 12), new THREE.MeshStandardMaterial({ color: '#f97316' }));
+      thrL.position.set(-0.22, 1.15, -0.5);
+      const thrR = thrL.clone(); thrR.position.x = 0.22;
+      group.add(pack, thrL, thrR);
+    }
+
+    group.userData = { leftArm, rightArm, leftLeg, rightLeg, head };
+    return group;
+  }
+
+  function mountAvatarCanvas(containerId, interactive = true) {
+    stopAvatar3D();
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    const w = container.clientWidth || 300;
+    const h = container.clientHeight || 300;
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x161922);
+
+    const camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 50);
+    camera.position.set(0, 2.2, 5.4);
+    camera.lookAt(0, 1.7, 0);
+
+    avatarRenderer = new THREE.WebGLRenderer({ antialias: true });
+    avatarRenderer.setSize(w, h);
+    avatarRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.innerHTML = '';
+    container.appendChild(avatarRenderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+const dir = new THREE.DirectionalLight(0xffffff, 0.9);
+    dir.position.set(3, 6, 4);
+    scene.add(dir);
+
+    const pad = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.5, 1.6, 0.18, 32),
+      new THREE.MeshStandardMaterial({ color: 0x262b38, metalness: 0.3, roughness: 0.5 })
+    );
+    pad.position.y = -0.15;
+    scene.add(pad);
+
+    const avatar = buildRobloxAvatarMesh(state.avatar);
+    scene.add(avatar);
+
+    let rotY = 0.35, dragging = false, lastX = 0;
+    if (interactive) {
+      const dom = avatarRenderer.domElement;
+      dom.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; });
+      window.addEventListener('pointerup', () => { dragging = false; });
+      dom.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        rotY += (e.clientX - lastX) * 0.012;
+        lastX = e.clientX;
+      });
+    }
+
+    let t = 0;
+    function animate() {
+      avatarAnimId = requestAnimationFrame(animate);
+      t += 0.03;
+      if (!dragging) rotY += 0.008;
+      avatar.rotation.y = rotY;
+      avatar.userData.leftArm.rotation.x = Math.sin(t) * 0.12;
+      avatar.userData.rightArm.rotation.x = -Math.sin(t) * 0.12;
+      avatarRenderer.render(scene, camera);
+    }
+    animate();
+  }
+
+  // ============================================================
+  // 8. HOME VIEW (ROBLOX HOME DESIGN)
+  // ============================================================
+  function renderHome(searchFilter = '') {
+    const el = document.getElementById('view-home');
+    const games = [
+      {
+        id: 'football', title: 'Football Manager 3D', genre: 'Sports • Strategi',
+        players: '35 Tim • 1000 Pemain', rating: '98%',
+        grad: 'from-emerald-600 via-green-700 to-teal-900', icon: '⚽',
+        desc: 'Bangun klub impian, beli 1000 pemain samaran, atur formasi fleksibel & tonton laga 3D!'
+      },
+      {
+        id: 'blaster', title: 'Blaster Shot 3D', genre: 'Stealth Prank • FPS',
+        players: '8 Blaster • Cover Mode', rating: '96%',
+        grad: 'from-orange-500 via-red-600 to-rose-900', icon: '🔫',
+        desc: 'Ala Nerf Epic Prank! Sembunyi, tahan layar untuk menembak, awas ketahuan & ditembak balik!'
+      },
+      {
+        id: 'carracing', title: 'Car Racing 3D', genre: 'Balap Mobil • Sirkuit',
+        players: '5 Mobil • Bodykit & Spoiler', rating: '95%',
+        grad: 'from-blue-600 via-indigo-700 to-slate-900', icon: '🏎️',
+        desc: 'Balap di sirkuit penuh tikungan! Upgrade ban, spoiler, velg & bodykit dengan koin.'
+      },
+      {
+        id: 'motogp', title: 'Moto GP 3D', genre: 'Balap Motor • Sirkuit',
+        players: '4 Superbike • Livery', rating: '97%',
+        grad: 'from-red-600 via-amber-600 to-stone-900', icon: '🏍️',
+        desc: 'Miringkan motormu di setiap tikungan sirkuit 3D dan kalahkan pembalap AI!'
+      }
+    ].filter(g => !searchFilter || g.title.toLowerCase().includes(searchFilter) || g.desc.toLowerCase().includes(searchFilter));
+
+    const filteredSubjects = SUBJECTS.filter(s => !searchFilter || s.name.toLowerCase().includes(searchFilter) || s.desc.toLowerCase().includes(searchFilter));
+
+    el.innerHTML = `
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-8 rbx-card p-6 bg-gradient-to-br from-[#1f2430] via-[#191d28] to-[#12151e] flex flex-col justify-between relative overflow-hidden">
+          <div class="relative z-10 space-y-3">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-bold">
+              <span>✨</span> ROBLOX-STYLE EDUCATION UNIVERSE
+            </div>
+            <h1 class="text-2xl md:text-4xl font-black text-white leading-tight">
+              Halo, <span class="text-[#00b06f]">${state.playerName}</span>!<br>Belajar Cerdas, Menang di Game 3D!
+            </h1>
+            <p class="text-slate-300 text-sm md:text-base max-w-xl">
+              Kumpulkan koin dari 9 mata pelajaran (IPAS, PAI, Bahasa Inggris, Bahasa Arab, Matematika, Tahfiz, Bahasa Indonesia, Pancasila, Bahasa Sunda), lalu belanjakan untuk Avatar Roblox, 1000 Pemain Bola, Blaster, Mobil & Motor 3D!
+            </p>
+            <div class="flex flex-wrap gap-3 pt-2">
+              <button onclick="openQuizLauncher()" class="rbx-btn-green px-5 py-2.5 rounded-xl text-sm flex items-center gap-2 shadow-lg">
+                <span>🎓</span> Mulai Kuis & Cari Koin
+              </button>
+              <button onclick="navigate('avatar')" class="px-5 py-2.5 rounded-xl bg-[#2a2f3d] hover:bg-[#353b4d] text-white text-sm font-bold transition">
+                👕 Kustomisasi Avatar 3D
+              </button>
+            </div>
+          </div>
+          <div class="mt-6 grid grid-cols-3 gap-3 pt-4 border-t border-[#2a2e39] text-center">
+            <div>
+              <div class="text-xl md:text-2xl font-black text-amber-400">🪙 ${state.coins.toLocaleString('id-ID')}</div>
+              <div class="text-xs text-slate-400">Saldo Koinmu</div>
+            </div>
+            <div>
+              <div class="text-xl md:text-2xl font-black text-white">4 Mode 3D</div>
+              <div class="text-xs text-slate-400">Siap Dimainkan</div>
+            </div>
+            <div>
+              <div class="text-xl md:text-2xl font-black text-emerald-400">9 Mapel</div>
+              <div class="text-xs text-slate-400">Cepat • Menengah • Intens</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-4 rbx-card p-4 flex flex-col items-center">
+          <div class="w-full flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Avatar 3D Kamu</span>
+            <button onclick="navigate('avatar')" class="text-xs font-bold text-[#00b06f] hover:underline">Edit Fashion →</button>
+          </div>
+          <div id="home-avatar-canvas" class="w-full h-56 rounded-xl overflow-hidden bg-[#161922] border border-[#2a2e39]"></div>
+          <div class="w-full mt-3 flex items-center justify-between text-xs text-slate-400">
+            <span>Putar avatar dengan geser</span>
+            <span class="text-white font-semibold">${state.avatar.owned.length} Item Dimiliki</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg md:text-xl font-extrabold text-white">🎮 Pengalaman 3D Pilihan</h2>
+          <span class="text-xs text-slate-400">Semua bisa dimainkan langsung 3D</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          ${games.map(g => `
+            <div class="rbx-card overflow-hidden flex flex-col cursor-pointer" onclick="navigate('${g.id}')">
+              <div class="h-36 bg-gradient-to-br ${g.grad} p-4 flex flex-col justify-between relative">
+                <div class="flex justify-between items-start">
+                  <span class="px-2 py-0.5 rounded-md bg-black/40 text-[11px] font-bold text-white backdrop-blur">${g.genre}</span>
+                  <span class="px-2 py-0.5 rounded-md bg-emerald-500/90 text-[11px] font-bold text-white">👍 ${g.rating}</span>
+                </div>
+                <div class="text-5xl drop-shadow-lg">${g.icon}</div>
+              </div>
+              <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+                <div>
+                  <h3 class="font-extrabold text-base text-white">${g.title}</h3>
+                  <p class="text-xs text-slate-400 mt-1 line-clamp-2">${g.desc}</p>
+                </div>
+                <div class="flex items-center justify-between pt-2 border-t border-[#2a2e39]">
+                  <span class="text-[11px] font-semibold text-slate-400">${g.players}</span>
+                  <button class="rbx-btn-green px-4 py-1.5 rounded-lg text-xs">▶ Main</button>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg md:text-xl font-extrabold text-white">📚 Kuis Edukasi (Sumber Koin)</h2>
+          <span class="text-xs text-slate-400">Skor bagus = Sound Effect Spesial! 🔊</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          ${filteredSubjects.map(s => `
+            <div class="rbx-card p-3.5 cursor-pointer flex flex-col justify-between gap-2" onclick="openQuizLauncher('${s.id}')">
+              <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br ${s.color} flex items-center justify-center text-xl shadow">${s.icon}</div>
+                <div>
+                  <div class="font-bold text-sm text-white">${s.name}</div>
+                  <div class="text-[11px] text-slate-400 line-clamp-1">${s.desc}</div>
+                </div>
+              </div>
+              <div class="text-[11px] font-bold text-amber-400 flex items-center justify-between pt-1">
+                <span>🪙 +20 / soal benar</span>
+                <span class="text-[#00b06f]">Mulai →</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    setTimeout(() => mountAvatarCanvas('home-avatar-canvas', true), 40);
+  }
+
+  // ============================================================
+  // 9. QUIZ SYSTEM (5, 10, 15 SOAL + RONALDO SIUU MP3)
+  // ============================================================
+  let quizSession = null;
+
+  function openQuizLauncher(preselectSubject = 'ipas') {
+    sfxClick();
+    const modal = document.getElementById('quiz-modal');
+    modal.classList.remove('hidden');
+    document.getElementById('quiz-modal-body').innerHTML = `
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl font-extrabold text-white">🎓 Pusat Kuis Edukasi</h2>
+        <button onclick="closeQuizModal()" class="p-1.5 rounded-lg bg-[#232732] hover:bg-[#2d3342] text-slate-300">✕</button>
+      </div>
+      <p class="text-sm text-slate-400 mb-4">Pilih mata pelajaran dan mode kuis. Setiap jawaban benar memberimu <span class="text-amber-400 font-bold">20 Koin</span> + bonus skor tinggi!</p>
+
+      <label class="block text-xs font-bold uppercase text-slate-400 mb-2">1. Pilih Mata Pelajaran</label>
+      <div class="grid grid-cols-3 gap-2 mb-5">
+        ${SUBJECTS.map(s => `
+          <button type="button" onclick="selectQuizSubject('${s.id}')" id="qsub-${s.id}" class="qsub-btn p-2.5 rounded-xl border text-left transition ${s.id === preselectSubject ? 'border-[#00b06f] bg-emerald-500/15 text-white' : 'border-[#2a2e39] bg-[#111216] text-slate-300 hover:border-slate-500'}">
+            <div class="text-lg">${s.icon}</div>
+            <div class="text-xs font-bold mt-1">${s.name}</div>
+          </button>
+        `).join('')}
+      </div>
+
+      <label class="block text-xs font-bold uppercase text-slate-400 mb-2">2. Pilih Mode Kuis</label>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+        <button onclick="startQuiz(5)" class="p-4 rounded-xl bg-[#111216] border border-[#2a2e39] hover:border-[#00b06f] text-left transition">
+          <div class="text-base font-extrabold text-emerald-400">⚡ Kuis Cepat</div>
+          <div class="text-xs text-slate-400 mt-1">5 Soal • Maks 130 Koin</div>
+        </button>
+        <button onclick="startQuiz(10)" class="p-4 rounded-xl bg-[#111216] border border-[#2a2e39] hover:border-blue-500 text-left transition">
+          <div class="text-base font-extrabold text-blue-400">🔥 Kuis Menengah</div>
+          <div class="text-xs text-slate-400 mt-1">10 Soal • Maks 260 Koin</div>
+        </button>
+        <button onclick="startQuiz(15)" class="p-4 rounded-xl bg-[#111216] border border-[#2a2e39] hover:border-amber-500 text-left transition">
+          <div class="text-base font-extrabold text-amber-400">👑 Kuis Intens</div>
+          <div class="text-xs text-slate-400 mt-1">15 Soal • Maks 390 Koin</div>
+        </button>
+      </div>
+    `;
+    window._selectedQuizSubject = preselectSubject;
+    syncMenuBgm();
+  }
+
+  function selectQuizSubject(id) {
+    sfxClick();
+    window._selectedQuizSubject = id;
+    document.querySelectorAll('.qsub-btn').forEach(b => {
+      const active = b.id === 'qsub-' + id;
+      b.className = `qsub-btn p-2.5 rounded-xl border text-left transition ${active ? 'border-[#00b06f] bg-emerald-500/15 text-white' : 'border-[#2a2e39] bg-[#111216] text-slate-300 hover:border-slate-500'}`;
+    });
+  }
+
+  function closeQuizModal() {
+    document.getElementById('quiz-modal').classList.add('hidden');
+    syncMenuBgm();
+  }
+
+  function startQuiz(count) {
+    sfxClick();
+    const subId = window._selectedQuizSubject || 'ipas';
+    const sub = SUBJECTS.find(s => s.id === subId);
+    const pool = [...QUESTION_BANK[subId]].sort(() => Math.random() - 0.5).slice(0, count);
+    quizSession = { sub, questions: pool, idx: 0, score: 0, answered: false };
+    renderQuizQuestion();
+  }
+
+  function renderQuizQuestion() {
+    const qObj = quizSession.questions[quizSession.idx];
+    const total = quizSession.questions.length;
+    const pct = Math.round(((quizSession.idx) / total) * 100);
+    document.getElementById('quiz-modal-body').innerHTML = `
+      <div class="flex items-center justify-between mb-3">
+        <span class="px-3 py-1 rounded-full bg-[#232732] text-xs font-bold text-white">${quizSession.sub.icon} ${quizSession.sub.name}</span>
+        <span class="text-xs font-bold text-slate-400">Soal ${quizSession.idx + 1} / ${total}</span>
+      </div>
+      <div class="w-full h-2 bg-[#111216] rounded-full overflow-hidden mb-5">
+        <div class="h-full bg-[#00b06f] transition-all" style="width:${pct}%"></div>
+      </div>
+      <h3 class="text-base md:text-lg font-bold text-white mb-4 leading-snug">${qObj.q}</h3>
+      <div class="space-y-2.5" id="quiz-options">
+        ${qObj.a.map((opt, i) => `
+          <button onclick="answerQuiz(${i})" id="qopt-${i}" class="w-full text-left p-3.5 rounded-xl bg-[#111216] border border-[#2a2e39] hover:border-indigo-400 text-sm font-semibold text-slate-200 transition flex items-center gap-3">
+            <span class="w-7 h-7 rounded-lg bg-[#232732] flex items-center justify-center text-xs font-bold">${['A','B','C','D'][i]}</span>
+            <span>${opt}</span>
+          </button>
+        `).join('')}
+      </div>
+      <div id="quiz-feedback" class="mt-4 hidden"></div>
+    `;
+  }
+
+  function answerQuiz(choice) {
+    if (quizSession.answered) return;
+    quizSession.answered = true;
+    const qObj = quizSession.questions[quizSession.idx];
+    const isCorrect = choice === qObj.c;
+    if (isCorrect) {
+      quizSession.score++;
+      sfxCorrect();
+    } else {
+      playFailSound();
+    }
+    state.totalAnswered++;
+    qObj.a.forEach((_, i) => {
+      const btn = document.getElementById('qopt-' + i);
+      if (i === qObj.c) btn.classList.add('border-emerald-500', 'bg-emerald-500/20', 'text-emerald-300');
+      else if (i === choice && !isCorrect) btn.classList.add('border-rose-500', 'bg-rose-500/20', 'text-rose-300');
+    });
+    const fb = document.getElementById('quiz-feedback');
+    fb.classList.remove('hidden');
+    const isLast = quizSession.idx === quizSession.questions.length - 1;
+    fb.innerHTML = `
+      <div class="flex items-center justify-between p-3 rounded-xl ${isCorrect ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'} text-sm font-bold">
+        <span>${isCorrect ? '✅ Benar! (+20 Koin)' : '❌ Kurang tepat!'}</span>
+        <button onclick="nextQuizStep()" class="px-4 py-1.5 rounded-lg bg-white text-slate-900 font-extrabold text-xs">${isLast ? 'Lihat Hasil' : 'Lanjut →'}</button>
+      </div>
+    `;
+  }
+
+  function nextQuizStep() {
+    sfxClick();
+    quizSession.idx++;
+    quizSession.answered = false;
+    if (quizSession.idx < quizSession.questions.length) {
+      renderQuizQuestion();
+    } else {
+      finishQuiz();
+    }
+  }
+
+  function finishQuiz() {
+    const total = quizSession.questions.length;
+    const pct = Math.round((quizSession.score / total) * 100);
+    const baseCoins = quizSession.score * 20;
+    const bonus = pct >= 70 ? Math.round(total * 6) : 0;
+    const earned = baseCoins + bonus;
+    state.coins += earned;
+    if (pct > state.bestQuizPct) state.bestQuizPct = pct;
+    saveState();
+
+    const isGood = pct >= 70;
+    if (isGood) {
+      playSiuuSound();
+      if (typeof confetti === 'function') confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+    } else {
+      playFailSound();
+    }
+
+    document.getElementById('quiz-modal-body').innerHTML = `
+      <div class="text-center space-y-4 py-2">
+        <div class="text-5xl">${isGood ? '🏆' : '📘'}</div>
+        <h2 class="text-2xl font-black text-white">${isGood ? 'Skor Luar Biasa! SIUUU!' : 'Kuis Selesai!'}</h2>
+        <p class="text-sm text-slate-400">${quizSession.sub.icon} ${quizSession.sub.name} • ${quizSession.score} dari ${total} soal benar (${pct}%)</p>
+        <div class="p-4 rounded-2xl bg-[#111216] border border-[#2a2e39] inline-block min-w-[240px]">
+          <div class="text-xs text-slate-400">Total Koin Didapat</div>
+          <div class="text-3xl font-black text-amber-400 mt-1">+🪙 ${earned}</div>
+          ${bonus > 0 ? `<div class="text-xs text-emerald-400 mt-1">Termasuk Bonus Skor Bagus +${bonus} Koin!</div>` : ''}
+        </div>
+        <div class="flex flex-wrap justify-center gap-3 pt-2">
+          <button onclick="openQuizLauncher('${quizSession.sub.id}')" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold">Main Kuis Lagi</button>
+          <button onclick="closeQuizModal()" class="rbx-btn-green px-5 py-2.5 rounded-xl text-sm">Kembali ke Game</button>
+        </div>
+      </div>
+    `;
+  }
+
+  // ============================================================
+  // 10. AVATAR STUDIO 3D (ROBLOX STYLE FASHION SHOP)
+  // ============================================================
+  let activeAvatarTab = 'shirts';
+  function renderAvatarStudio() {
+    const el = document.getElementById('view-avatar');
+    const tabs = [
+      { id: 'skins', label: 'Kulit' },
+      { id: 'shirts', label: 'Baju & Jersey' },
+      { id: 'pants', label: 'Celana' },
+      { id: 'shoes', label: 'Sepatu' },
+      { id: 'hair', label: 'Rambut' },
+      { id: 'faces', label: 'Ekspresi' },
+      { id: 'accessories', label: 'Aksesoris' }
+    ];
+    const catKey = activeAvatarTab;
+    const stateKey = { skins: 'skin', shirts: 'shirt', pants: 'pants', shoes: 'shoes', hair: 'hair', faces: 'face', accessories: 'accessory' }[catKey];
+    const items = AVATAR_CATALOG[catKey];
+
+    el.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-2xl font-black text-white">🧍 Avatar Studio 3D (Roblox Style)</h1>
+          <p class="text-sm text-slate-400">Beli & pakai jersey bola, kaos, sweater, sepatu, rambut, ekspresi, dan aksesoris keren!</p>
+        </div>
+        <button onclick="openQuizLauncher()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-900 font-extrabold text-xs">🪙 Tambah Koin</button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 rbx-card p-4 flex flex-col">
+          <div id="studio-avatar-canvas" class="w-full h-80 md:h-96 rounded-xl bg-[#161922] border border-[#2a2e39] overflow-hidden"></div>
+          <div class="mt-3 text-center text-xs text-slate-400">Geser avatar 3D untuk memutar 360°</div>
+        </div>
+
+        <div class="lg:col-span-7 rbx-card p-4 flex flex-col gap-4">
+          <div class="flex flex-wrap gap-1.5">
+            ${tabs.map(t => `
+              <button onclick="switchAvatarTab('${t.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${activeAvatarTab === t.id ? 'bg-[#00b06f] text-white' : 'bg-[#111216] text-slate-400 hover:text-white'}">${t.label}</button>
+            `).join('')}
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[380px] overflow-y-auto pr-1">
+            ${items.map(it => {
+              const owned = state.avatar.owned.includes(it.id) || it.price === 0;
+              const equipped = state.avatar[stateKey] === it.id;
+              return `
+                <div class="p-3 rounded-xl bg-[#111216] border ${equipped ? 'border-[#00b06f] bg-emerald-500/10' : 'border-[#2a2e39]'} flex flex-col justify-between gap-2">
+                  <div>
+                    <div class="flex items-center justify-between">
+                      <span class="w-6 h-6 rounded-md border border-white/20" style="background:${it.color || '#475569'}"></span>
+                      ${equipped ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400">Dipakai</span>' : ''}
+                    </div>
+                    <div class="font-bold text-xs text-white mt-2">${it.name}</div>
+                    ${it.style ? `<div class="text-[10px] text-slate-400 uppercase">${it.style}</div>` : ''}
+                  </div>
+                  ${owned
+                    ? `<button onclick="equipAvatarItem('${stateKey}','${it.id}')" class="w-full py-1.5 rounded-lg text-xs font-bold ${equipped ? 'bg-[#232732] text-slate-400' : 'bg-indigo-600 hover:bg-indigo-500 text-white'}">${equipped ? 'Terpasang' : 'Pakai'}</button>`
+                    : `<button onclick="buyAvatarItem('${stateKey}','${it.id}',${it.price})" class="w-full py-1.5 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-900">🪙 ${it.price}</button>`
+                  }
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+    setTimeout(() => mountAvatarCanvas('studio-avatar-canvas', true), 40);
+  }
+  function switchAvatarTab(tab) { sfxClick(); activeAvatarTab = tab; renderAvatarStudio(); }
+  function equipAvatarItem(key, id) {
+    sfxClick();
+    state.avatar[key] = id;
+    saveState();
+    renderAvatarStudio();
+  }
+  function buyAvatarItem(key, id, price) {
+    if (state.coins < price) {
+      sfxWrong();
+      showToast('Koin kurang! Jawab kuis dulu yuk.', 'error');
+      return;
+    }
+    state.coins -= price;
+    if (!state.avatar.owned.includes(id)) state.avatar.owned.push(id);
+    state.avatar[key] = id;
+    sfxCoin();
+    saveState();
+    showToast('Item fashion berhasil dibeli & dipasang!', 'success');
+    renderAvatarStudio();
+  }
+
+  // ============================================================
+  // 11. FOOTBALL MANAGER 3D (1000 PLAYERS, 34 TEAMS, LIVE TACTICS)
+  // ============================================================
+  let fmTab = 'squad';
+  let fmSearch = '', fmPosFilter = 'ALL', fmPage = 1;
+  let fmLiveMatch = null;
+
+  function getLineupPlayers() {
+    return state.fm.lineup.map(id => state.fm.squad.find(p => p.id === id) || state.fm.squad[0]);
+  }
+  function calcTeamOVR() {
+    const lineup = getLineupPlayers();
+    const sum = lineup.reduce((acc, p) => acc + p.ovr, 0);
+    return Math.round(sum / lineup.length);
+  }
+
+  function renderFootballManager() {
+    const el = document.getElementById('view-football');
+    const teamOVR = calcTeamOVR();
+    const userLeague = state.fm.league.teams.find(t => t.id === 'user');
+    if (userLeague) userLeague.ovr = teamOVR;
+
+    el.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-2xl font-black text-white">⚽ ${state.fm.clubName}</h1>
+            <button onclick="openClubRenameModal()" class="text-xs px-2.5 py-1 rounded-lg bg-[#232732] hover:bg-[#2d3342] text-slate-300 font-semibold">✏️ Ganti Nama</button>
+          </div>
+          <p class="text-sm text-slate-400">Musim 34 Pertandingan • OVR Tim: <span class="text-emerald-400 font-extrabold">${teamOVR}</span> • Pekan ${Math.min(state.fm.league.matchday, 34)} / 34</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="openQuizLauncher()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-900 font-extrabold text-xs">❓ Cari Koin Soal</button>
+          <button onclick="startFootballMatch3D()" class="rbx-btn-green px-5 py-2 rounded-xl text-xs shadow">▶ Mainkan Laga Pekan ${state.fm.league.matchday}</button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-2 border-b border-[#2a2e39] pb-3">
+        <button onclick="setFmTab('squad')" class="px-4 py-2 rounded-xl text-xs font-bold ${fmTab === 'squad' ? 'bg-[#00b06f] text-white' : 'bg-[#1c1f27] text-slate-300'}">📋 Formasi & Skuad</button>
+        <button onclick="setFmTab('market')" class="px-4 py-2 rounded-xl text-xs font-bold ${fmTab === 'market' ? 'bg-[#00b06f] text-white' : 'bg-[#1c1f27] text-slate-300'}">🛒 Bursa Transfer (1000 Pemain)</button>
+        <button onclick="setFmTab('league')" class="px-4 py-2 rounded-xl text-xs font-bold ${fmTab === 'league' ? 'bg-[#00b06f] text-white' : 'bg-[#1c1f27] text-slate-300'}">🏆 Klasemen 35 Tim</button>
+        ${fmTab === 'match' ? `<button class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white">🏟️ Stadion 3D Live</button>` : ''}
+      </div>
+
+      <div id="fm-tab-content"></div>
+    `;
+
+    const box = document.getElementById('fm-tab-content');
+    if (fmTab === 'squad') renderFmSquadTab(box);
+    else if (fmTab === 'market') renderFmMarketTab(box);
+    else if (fmTab === 'league') renderFmLeagueTab(box);
+    else if (fmTab === 'match') renderFmMatchTab(box);
+  }
+
+  function setFmTab(t) {
+    sfxClick();
+    if (fmTab === 'match' && t !== 'match') stopActive3D();
+    fmTab = t;
+    renderFootballManager();
+  }
+
+  function renderFmSquadTab(box) {
+    const slots = FORMATIONS[state.fm.formation];
+    const lineup = getLineupPlayers();
+    box.innerHTML = `
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 rbx-card p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-slate-400">Formasi:</span>
+              <select onchange="changeFmFormation(this.value)" class="bg-[#111216] border border-[#2a2e39] rounded-lg px-3 py-1.5 text-xs font-bold text-white">
+                ${Object.keys(FORMATIONS).map(f => `<option value="${f}" ${f === state.fm.formation ? 'selected' : ''}>${f}</option>`).join('')}
+              </select>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-bold text-slate-400">Taktik:</span>
+              ${['defensive', 'balanced', 'attacking'].map(tk => `
+                <button onclick="setFmTactic('${tk}')" class="px-2.5 py-1 rounded-lg text-xs font-bold ${state.fm.tactic === tk ? 'bg-indigo-600 text-white' : 'bg-[#111216] text-slate-400'}">
+                  ${tk === 'defensive' ? '🛡️ Bertahan' : tk === 'balanced' ? '⚖️ Seimbang' : '⚔️ Menyerang'}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="relative w-full h-[410px] rounded-xl overflow-hidden border-2 border-emerald-700/60" style="background: repeating-linear-gradient(0deg, #166534, #166534 38px, #15803d 38px, #15803d 76px);">
+            <div class="absolute inset-x-0 top-1/2 border-t-2 border-white/25"></div>
+            <div class="absolute left-1/2 top-1/2 w-24 h-24 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/25"></div>
+            <div class="absolute left-1/2 top-0 w-44 h-16 -translate-x-1/2 border-b-2 border-x-2 border-white/25"></div>
+            <div class="absolute left-1/2 bottom-0 w-44 h-16 -translate-x-1/2 border-t-2 border-x-2 border-white/25"></div>
+            ${slots.map((s, idx) => {
+              const p = lineup[idx];
+              return `
+                <div class="pitch-slot text-center" style="left:${s.x}%; top:${s.y}%" onclick="openSlotPicker(${idx})">
+                  <div class="w-11 h-11 mx-auto rounded-full bg-[#191b22] border-2 ${p.pos === s.role ? 'border-emerald-400' : 'border-amber-400'} flex flex-col items-center justify-center shadow-lg">
+                    <span class="text-xs font-black text-white leading-none">${p.ovr}</span>
+                    <span class="text-[9px] font-bold text-emerald-400 leading-none">${s.role}</span>
+                  </div>
+                  <div class="mt-0.5 px-1.5 py-0.5 rounded bg-black/75 text-[10px] font-bold text-white whitespace-nowrap">${p.name}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <p class="text-xs text-slate-400">💡 Klik pemain mana saja di lapangan untuk menukar posisinya (misal memindahkan striker ke LW atau sebaliknya).</p>
+        </div>
+
+        <div class="lg:col-span-5 rbx-card p-4 flex flex-col">
+          <h3 class="font-extrabold text-sm text-white mb-3">Skuad Klub (${state.fm.squad.length} Pemain)</h3>
+          <div class="space-y-2 max-h-[430px] overflow-y-auto pr-1">
+            ${state.fm.squad.slice().sort((a,b) => b.ovr - a.ovr).map(p => {
+              const inXI = state.fm.lineup.includes(p.id);
+return `
+                <div class="p-2.5 rounded-xl bg-[#111216] border border-[#2a2e39] flex items-center justify-between">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-lg bg-[#232732] flex items-center justify-center font-black text-sm text-emerald-400">${p.ovr}</div>
+                    <div>
+                      <div class="text-xs font-bold text-white">${p.name}</div>
+                      <div class="text-[11px] text-slate-400">${p.pos} • ${p.nat}</div>
+                    </div>
+                  </div>
+                  <span class="text-[10px] font-bold px-2 py-1 rounded ${inXI ? 'bg-emerald-500/20 text-emerald-400' : 'bg-[#232732] text-slate-400'}">${inXI ? 'Starter XI' : 'Cadangan'}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function openSlotPicker(slotIdx) {
+    sfxClick();
+    const slots = FORMATIONS[state.fm.formation];
+    const targetRole = slots[slotIdx].role;
+    const modal = document.getElementById('app-modal');
+    modal.classList.remove('hidden');
+    document.getElementById('app-modal-body').innerHTML = `
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-extrabold text-base text-white">Pilih Pemain untuk Posisi <span class="text-emerald-400">${targetRole}</span></h3>
+        <button onclick="closeAppModal()" class="p-1.5 rounded-lg bg-[#232732] text-slate-300">✕</button>
+      </div>
+      <div class="space-y-2 max-h-96 overflow-y-auto">
+        ${state.fm.squad.slice().sort((a,b) => b.ovr - a.ovr).map(p => `
+          <button onclick="assignPlayerToSlot(${slotIdx}, '${p.id}')" class="w-full p-2.5 rounded-xl bg-[#111216] border border-[#2a2e39] hover:border-[#00b06f] flex items-center justify-between text-left">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-lg bg-[#232732] flex items-center justify-center font-black text-xs text-emerald-400">${p.ovr}</span>
+              <div>
+                <div class="text-xs font-bold text-white">${p.name}</div>
+                <div class="text-[11px] text-slate-400">Asli: ${p.pos} • ${p.nat}</div>
+              </div>
+            </div>
+            <span class="text-xs font-bold text-[#00b06f]">Pilih</span>
+          </button>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function assignPlayerToSlot(slotIdx, playerId) {
+    sfxClick();
+    const existingIdx = state.fm.lineup.indexOf(playerId);
+    if (existingIdx !== -1 && existingIdx !== slotIdx) {
+      const temp = state.fm.lineup[slotIdx];
+      state.fm.lineup[slotIdx] = playerId;
+      state.fm.lineup[existingIdx] = temp;
+    } else {
+      state.fm.lineup[slotIdx] = playerId;
+    }
+    saveState();
+    closeAppModal();
+    renderFootballManager();
+  }
+
+  function changeFmFormation(f) { sfxClick(); state.fm.formation = f; saveState(); renderFootballManager(); }
+  function setFmTactic(t) {
+    sfxClick();
+    state.fm.tactic = t;
+    saveState();
+    if (fmTab === 'match' && fmLiveMatch) {
+      fmLiveMatch.tactic = t;
+      updateLiveMatchTacticUI();
+      showToast('Instruksi taktik diubah ke: ' + (t === 'defensive' ? 'Bertahan' : t === 'balanced' ? 'Seimbang' : 'Menyerang'));
+    } else {
+      renderFootballManager();
+    }
+  }
+
+  function openClubRenameModal() {
+    document.getElementById('app-modal').classList.remove('hidden');
+    document.getElementById('app-modal-body').innerHTML = `
+      <h3 class="font-extrabold text-base text-white mb-3">Ubah Nama Klub</h3>
+      <input id="club-name-input" type="text" value="${state.fm.clubName}" class="w-full bg-[#111216] border border-[#2a2e39] rounded-xl px-3 py-2 text-sm text-white mb-4" />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeAppModal()" class="px-4 py-2 rounded-xl bg-[#232732] text-xs font-bold text-slate-300">Batal</button>
+        <button onclick="saveClubName()" class="rbx-btn-green px-4 py-2 rounded-xl text-xs">Simpan</button>
+      </div>
+    `;
+  }
+  function saveClubName() {
+    const val = document.getElementById('club-name-input').value.trim();
+    if (val) {
+      state.fm.clubName = val;
+      const u = state.fm.league.teams.find(t => t.id === 'user');
+      if (u) u.name = val;
+      saveState();
+      closeAppModal();
+      renderFootballManager();
+    }
+  }
+  function closeAppModal() { document.getElementById('app-modal').classList.add('hidden'); }
+
+  function renderFmMarketTab(box) {
+    const filtered = TRANSFER_MARKET.filter(p => {
+      const mPos = fmPosFilter === 'ALL' || p.pos === fmPosFilter;
+      const mName = !fmSearch || p.name.toLowerCase().includes(fmSearch.toLowerCase()) || p.nat.toLowerCase().includes(fmSearch.toLowerCase());
+      return mPos && mName;
+    });
+    const perPage = 24;
+    const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+    if (fmPage > totalPages) fmPage = 1;
+    const slice = filtered.slice((fmPage - 1) * perPage, fmPage * perPage);
+
+    box.innerHTML = `
+      <div class="rbx-card p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="text" value="${fmSearch}" placeholder="Cari nama pemain / negara..." oninput="fmSearch=this.value; fmPage=1; renderFmMarketTab(document.getElementById('fm-tab-content'))" class="bg-[#111216] border border-[#2a2e39] rounded-xl px-3 py-1.5 text-xs text-white w-52" />
+            <select onchange="fmPosFilter=this.value; fmPage=1; renderFmMarketTab(document.getElementById('fm-tab-content'))" class="bg-[#111216] border border-[#2a2e39] rounded-xl px-3 py-1.5 text-xs text-white">
+              <option value="ALL">Semua Posisi (1000)</option>
+              ${POS_LIST.map(p => `<option value="${p}" ${fmPosFilter === p ? 'selected' : ''}>${p}</option>`).join('')}
+            </select>
+          </div>
+          <div class="text-xs text-slate-400">Menampilkan ${filtered.length} pemain • Hal ${fmPage}/${totalPages}</div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          ${slice.map(p => {
+            const owned = state.fm.squad.some(s => s.id === p.id);
+            return `
+              <div class="p-3 rounded-xl bg-[#111216] border border-[#2a2e39] flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-10 h-10 rounded-xl bg-[#232732] flex flex-col items-center justify-center">
+                    <span class="font-black text-sm text-emerald-400 leading-none">${p.ovr}</span>
+                    <span class="text-[9px] font-bold text-slate-400">${p.pos}</span>
+                  </div>
+                  <div>
+                    <div class="text-xs font-extrabold text-white">${p.name}</div>
+                    <div class="text-[11px] text-slate-400">${p.nat}</div>
+                  </div>
+                </div>
+                ${owned
+                  ? `<span class="text-[11px] font-bold text-emerald-400 px-2.5 py-1 rounded bg-emerald-500/15">Dimiliki</span>`
+                  : `<button onclick="buyFmPlayer('${p.id}')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-900 font-extrabold text-xs">🪙 ${p.price}</button>`
+                }
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="flex items-center justify-center gap-2 pt-2">
+          <button onclick="if(fmPage>1){fmPage--; renderFmMarketTab(document.getElementById('fm-tab-content'))}" class="px-3 py-1.5 rounded-lg bg-[#232732] text-xs font-bold text-white">← Prev</button>
+          <span class="text-xs text-slate-400">Halaman ${fmPage} dari ${totalPages}</span>
+          <button onclick="if(fmPage<${totalPages}){fmPage++; renderFmMarketTab(document.getElementById('fm-tab-content'))}" class="px-3 py-1.5 rounded-lg bg-[#232732] text-xs font-bold text-white">Next →</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function buyFmPlayer(pid) {
+    const p = TRANSFER_MARKET.find(x => x.id === pid);
+    if (!p) return;
+    if (state.coins < p.price) {
+      sfxWrong();
+      showToast('Koin tidak cukup! Jawab kuis untuk dapatkan koin.', 'error');
+      return;
+    }
+    state.coins -= p.price;
+    state.fm.squad.push({ ...p });
+    sfxCoin();
+    saveState();
+    showToast(`${p.name} (${p.ovr}) bergabung ke ${state.fm.clubName}!`, 'success');
+    renderFootballManager();
+  }
+
+  function renderFmLeagueTab(box) {
+    const sorted = state.fm.league.teams.slice().sort((a, b) => (b.pts - a.pts) || ((b.gf - b.ga) - (a.gf - a.ga)) || (b.gf - a.gf));
+    box.innerHTML = `
+      <div class="rbx-card p-4 overflow-x-auto">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-extrabold text-sm text-white">Klasemen Musim (35 Klub • 34 Pertandingan)</h3>
+          ${state.fm.league.matchday > 34 ? `<button onclick="resetFmSeason()" class="rbx-btn-green px-3 py-1.5 rounded-lg text-xs">Mulai Musim Baru</button>` : ''}
+        </div>
+        <table class="w-full text-xs text-left">
+          <thead class="text-slate-400 border-b border-[#2a2e39]">
+            <tr>
+              <th class="py-2 px-2">#</th><th class="py-2 px-2">Klub</th><th class="py-2 px-2 text-center">OVR</th>
+              <th class="py-2 px-2 text-center">M</th><th class="py-2 px-2 text-center">W</th><th class="py-2 px-2 text-center">D</th><th class="py-2 px-2 text-center">L</th>
+              <th class="py-2 px-2 text-center">GD</th><th class="py-2 px-2 text-center">Poin</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${sorted.map((t, i) => `
+              <tr class="border-b border-[#2a2e39]/50 ${t.id === 'user' ? 'bg-emerald-500/15 font-bold text-white' : 'text-slate-300'}">
+                <td class="py-2 px-2">${i + 1}</td>
+                <td class="py-2 px-2">${t.name}</td>
+                <td class="py-2 px-2 text-center text-emerald-400">${t.ovr}</td>
+                <td class="py-2 px-2 text-center">${t.p}</td>
+                <td class="py-2 px-2 text-center">${t.w}</td>
+                <td class="py-2 px-2 text-center">${t.d}</td>
+                <td class="py-2 px-2 text-center">${t.l}</td>
+                <td class="py-2 px-2 text-center">${t.gf - t.ga}</td>
+                <td class="py-2 px-2 text-center font-black text-amber-400">${t.pts}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function resetFmSeason() {
+    state.fm.league = createDefaultLeague(state.fm.clubName);
+    saveState();
+    renderFootballManager();
+  }
+
+  function startFootballMatch3D() {
+    if (state.fm.league.matchday > 34) {
+      showToast('Musim 34 laga sudah selesai! Mulai musim baru di tab Klasemen.');
+      setFmTab('league');
+      return;
+    }
+    const aiTeams = state.fm.league.teams.filter(t => t.id !== 'user');
+    const opp = aiTeams[(state.fm.league.matchday - 1) % aiTeams.length];
+    fmLiveMatch = {
+      opp,
+      userScore: 0,
+      oppScore: 0,
+      minute: 0,
+      tactic: state.fm.tactic,
+      finished: false,
+      log: [`Kick-off! ${state.fm.clubName} vs ${opp.name}`]
+    };
+    fmTab = 'match';
+    renderFootballManager();
+  }
+
+  function updateLiveMatchTacticUI() {
+    ['defensive', 'balanced', 'attacking'].forEach(tk => {
+      const btn = document.getElementById('live-tac-' + tk);
+      if (btn) btn.className = `px-3 py-1.5 rounded-lg text-xs font-bold transition ${fmLiveMatch && fmLiveMatch.tactic === tk ? 'bg-[#00b06f] text-white' : 'bg-[#232732] text-slate-300'}`;
+    });
+  }
+
+  function renderFmMatchTab(box) {
+    if (!fmLiveMatch) { setFmTab('squad'); return; }
+    box.innerHTML = `
+      <div class="rbx-card p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-[#111216] p-3 rounded-xl border border-[#2a2e39]">
+          <div class="flex items-center gap-4">
+            <div class="text-right">
+              <div class="text-xs text-slate-400">OVR ${calcTeamOVR()}</div>
+              <div class="font-extrabold text-sm md:text-base text-emerald-400">${state.fm.clubName}</div>
+            </div>
+            <div class="px-4 py-1.5 rounded-xl bg-[#191b22] border border-[#2a2e39] text-xl md:text-2xl font-black text-white">
+              <span id="fm-score-u">0</span> - <span id="fm-score-o">0</span>
+            </div>
+            <div>
+              <div class="text-xs text-slate-400">OVR ${fmLiveMatch.opp.ovr}</div>
+              <div class="font-extrabold text-sm md:text-base text-rose-400">${fmLiveMatch.opp.name}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <span id="fm-clock" class="px-3 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 font-black text-sm">0'</span>
+            <div class="flex gap-1.5">
+              <button id="live-tac-defensive" onclick="setFmTactic('defensive')">🛡️ Bertahan</button>
+              <button id="live-tac-balanced" onclick="setFmTactic('balanced')">⚖️ Seimbang</button>
+              <button id="live-tac-attacking" onclick="setFmTactic('attacking')">⚔️ Menyerang</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="fm-3d-canvas" class="w-full h-[360px] md:h-[430px] rounded-xl overflow-hidden bg-[#0f172a] border border-[#2a2e39]"></div>
+
+        <div id="fm-live-log" class="p-3 rounded-xl bg-[#111216] border border-[#2a2e39] text-xs text-slate-300 h-24 overflow-y-auto space-y-1"></div>
+      </div>
+    `;
+    updateLiveMatchTacticUI();
+    initFootball3DScene();
+  }
+
+  function initFootball3DScene() {
+    stopActive3D();
+    const container = document.getElementById('fm-3d-canvas');
+    if (!container) return;
+    let w = container.clientWidth || 640, h = container.clientHeight || 400;
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x070b14);
+    scene.fog = new THREE.Fog(0x070b14, 48, 120);
+
+    const camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 200);
+    camera.position.set(0, 21, 27);
+    camera.lookAt(0, 0, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(w, h);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.innerHTML = '';
+    container.appendChild(renderer.domElement);
+
+    // Stadium Lighting
+    scene.add(new THREE.HemisphereLight(0xdbeafe, 0x14532d, 0.75));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.05);
+    sun.position.set(18, 32, 16);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.camera.near = 5;
+    sun.shadow.camera.far = 85;
+    sun.shadow.camera.left = -26; sun.shadow.camera.right = 26;
+    sun.shadow.camera.top = 20; sun.shadow.camera.bottom = -20;
+    scene.add(sun);
+
+    // Procedural Crisp Pitch Texture
+    const pCanvas = document.createElement('canvas');
+    pCanvas.width = 1024; pCanvas.height = 512;
+    const pCtx = pCanvas.getContext('2d');
+    const stripes = 14;
+    for (let i = 0; i < stripes; i++) {
+      pCtx.fillStyle = i % 2 === 0 ? '#15803d' : '#16a34a';
+      pCtx.fillRect((i * 1024) / stripes, 0, 1024 / stripes + 1, 512);
+    }
+    pCtx.strokeStyle = 'rgba(255,255,255,0.9)';
+    pCtx.lineWidth = 5;
+    pCtx.strokeRect(28, 24, 968, 464); // outer touchline
+    pCtx.beginPath(); pCtx.moveTo(512, 24); pCtx.lineTo(512, 488); pCtx.stroke(); // halfway
+    pCtx.beginPath(); pCtx.arc(512, 256, 68, 0, Math.PI * 2); pCtx.stroke(); // center circle
+    pCtx.fillStyle = '#ffffff';
+    pCtx.beginPath(); pCtx.arc(512, 256, 6, 0, Math.PI * 2); pCtx.fill();
+    // Penalty areas
+    pCtx.strokeRect(28, 128, 125, 256);
+    pCtx.strokeRect(871, 128, 125, 256);
+    pCtx.strokeRect(28, 186, 48, 140);
+    pCtx.strokeRect(948, 186, 48, 140);
+    const pitchTex = new THREE.CanvasTexture(pCanvas);
+    pitchTex.anisotropy = 4;
+
+    const pitch = new THREE.Mesh(
+      new THREE.BoxGeometry(38, 0.5, 24),
+      new THREE.MeshStandardMaterial({ map: pitchTex, roughness: 0.85 })
+    );
+    pitch.position.y = -0.25;
+    pitch.receiveShadow = true;
+    scene.add(pitch);
+
+    // Apron & LED Ad Boards
+    const apron = new THREE.Mesh(new THREE.PlaneGeometry(54, 38), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 }));
+    apron.rotation.x = -Math.PI / 2; apron.position.y = -0.02; apron.receiveShadow = true;
+    scene.add(apron);
+
+    const adMat = new THREE.MeshStandardMaterial({ color: 0x059669, emissive: 0x047857, emissiveIntensity: 0.55 });
+    const adN = new THREE.Mesh(new THREE.BoxGeometry(36, 0.85, 0.25), adMat); adN.position.set(0, 0.42, -12.8);
+    const adS = adN.clone(); adS.position.set(0, 0.42, 12.8);
+    scene.add(adN, adS);
+
+    // Multi-tier Stadium Stands + Spectators
+    const standMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+    const tier1N = new THREE.Mesh(new THREE.BoxGeometry(44, 3.2, 4.5), standMat); tier1N.position.set(0, 1.6, -15.8);
+    const tier2N = new THREE.Mesh(new THREE.BoxGeometry(46, 3.5, 4.0), new THREE.MeshStandardMaterial({ color: 0x334155 })); tier2N.position.set(0, 4.5, -18.5);
+    const tier1S = tier1N.clone(); tier1S.position.set(0, 1.6, 15.8);
+    const tier1W = new THREE.Mesh(new THREE.BoxGeometry(4.5, 3.2, 28), standMat); tier1W.position.set(-22, 1.6, 0);
+    const tier1E = tier1W.clone(); tier1E.position.set(22, 1.6, 0);
+    scene.add(tier1N, tier2N, tier1S, tier1W, tier1E);
+
+    // Floodlight Towers
+    [[-21, -15], [21, -15], [-21, 15], [21, 15]].forEach(([fx, fz]) => {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 14, 8), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+      pole.position.set(fx, 7, fz);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.2, 0.6), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xe0f2fe, emissiveIntensity: 1 }));
+      head.position.set(fx, 14, fz);
+      head.lookAt(0, 0, 0);
+      scene.add(pole, head);
+    });
+
+    // Detailed 3D Goals with Nets
+    const postMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.3, roughness: 0.3 });
+    const netMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.32, wireframe: true });
+    [-1, 1].forEach(side => {
+      const gx = side * 17.9;
+      const post1 = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 2.4, 10), postMat); post1.position.set(gx, 1.2, -2.8);
+      const post2 = post1.clone(); post2.position.set(gx, 1.2, 2.8);
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 5.75, 10), postMat);
+      bar.rotation.x = Math.PI / 2; bar.position.set(gx, 2.4, 0);
+      const net = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.35, 5.6), netMat);
+      net.position.set(gx + side * 0.78, 1.18, 0);
+      scene.add(post1, post2, bar, net);
+    });
+
+    // Soccer Ball with Pattern
+    const bCanvas = document.createElement('canvas'); bCanvas.width = 128; bCanvas.height = 64;
+    const bCtx = bCanvas.getContext('2d');
+    bCtx.fillStyle = '#ffffff'; bCtx.fillRect(0, 0, 128, 64);
+    bCtx.fillStyle = '#111827';
+    for (let x = 8; x < 128; x += 28) {
+      bCtx.beginPath(); bCtx.arc(x, 20, 7, 0, Math.PI * 2); bCtx.fill();
+      bCtx.beginPath(); bCtx.arc(x + 14, 46, 7, 0, Math.PI * 2); bCtx.fill();
+    }
+    const ball = new THREE.Mesh(
+      new THREE.SphereGeometry(0.4, 18, 18),
+      new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(bCanvas), roughness: 0.4 })
+    );
+    ball.position.set(0, 0.4, 0);
+    ball.castShadow = true;
+    scene.add(ball);
+
+    // 22 Articulated 3D Players
+    const players = [];
+    const makePl = (isUser, idx) => {
+      const g = new THREE.Group();
+      const jerseyCol = isUser ? 0x10b981 : 0xef4444;
+      const shortsCol = isUser ? 0x064e3b : 0x1e293b;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.78, 0.38), new THREE.MeshStandardMaterial({ color: jerseyCol, roughness: 0.6 }));
+      body.position.y = 1.15; body.castShadow = true;
+      const shorts = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.34, 0.36), new THREE.MeshStandardMaterial({ color: shortsCol }));
+      shorts.position.y = 0.62;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.44, 0.44), new THREE.MeshStandardMaterial({ color: 0xf5cba7 }));
+      head.position.y = 1.78; head.castShadow = true;
+      const hair = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 0.46), new THREE.MeshStandardMaterial({ color: 0x1c1917 }));
+      hair.position.y = 2.02;
+      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.48, 0.24), new THREE.MeshStandardMaterial({ color: 0xf5cba7 }));
+      legL.position.set(-0.16, 0.24, 0);
+      const legR = legL.clone(); legR.position.x = 0.16;
+      const armL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.62, 0.2), new THREE.MeshStandardMaterial({ color: jerseyCol }));
+      armL.position.set(-0.42, 1.12, 0);
+      const armR = armL.clone(); armR.position.x = 0.42;
+      g.add(body, shorts, head, hair, legL, legR, armL, armR);
+
+      const col = idx === 0 ? 0 : (idx <= 4 ? 1 : (idx <= 7 ? 2 : 3));
+      const row = idx === 0 ? 0 : ((idx % 4) - 1.5);
+      const baseX = isUser ? (-15.5 + col * 4.2) : (15.5 - col * 4.2);
+      const baseZ = row * 4.2;
+      g.position.set(baseX, 0, baseZ);
+      g.rotation.y = isUser ? Math.PI / 2 : -Math.PI / 2;
+      scene.add(g);
+      return { mesh: g, legL, legR, armL, armR, isUser, baseX, baseZ, isGK: idx === 0 };
+    };
+    for (let i = 0; i < 11; i++) players.push(makePl(true, i));
+    for (let i = 0; i < 11; i++) players.push(makePl(false, i));
+
+    let animId = null, tick = 0, ballVx = 0.16, ballVz = 0.10, goalFlash = 0;
+    const matchTimer = setInterval(() => {
+      if (!fmLiveMatch || fmLiveMatch.finished) return;
+      fmLiveMatch.minute += 3;
+      const clockEl = document.getElementById('fm-clock');
+      if (clockEl) clockEl.textContent = Math.min(90, fmLiveMatch.minute) + "'";
+
+      const userOvr = calcTeamOVR() + (fmLiveMatch.tactic === 'attacking' ? 4 : fmLiveMatch.tactic === 'defensive' ? -2 : 1);
+      const oppOvr = fmLiveMatch.opp.ovr + (fmLiveMatch.tactic === 'attacking' ? 3 : fmLiveMatch.tactic === 'defensive' ? -4 : 0);
+
+      if (Math.random() < 0.12 * (userOvr / 75)) {
+        fmLiveMatch.userScore++;
+        sfxGoal();
+        goalFlash = 25;
+        const scorers = getLineupPlayers().filter(p => p.pos !== 'GK');
+        const sc = scorers[Math.floor(Math.random() * scorers.length)];
+        fmLiveMatch.log.unshift(`⚽ ${fmLiveMatch.minute}' GOL! ${sc.name} mencetak gol untuk ${state.fm.clubName}!`);
+        ball.position.set(17.2, 0.4, 0);
+      } else if (Math.random() < 0.10 * (oppOvr / 75)) {
+        fmLiveMatch.oppScore++;
+        goalFlash = 25;
+        fmLiveMatch.log.unshift(`🥅 ${fmLiveMatch.minute}' Gol lawan! ${fmLiveMatch.opp.name} mencetak gol.`);
+        ball.position.set(-17.2, 0.4, 0);
+      }
+
+      const su = document.getElementById('fm-score-u'); if (su) su.textContent = fmLiveMatch.userScore;
+      const so = document.getElementById('fm-score-o'); if (so) so.textContent = fmLiveMatch.oppScore;
+      const logEl = document.getElementById('fm-live-log');
+      if (logEl) logEl.innerHTML = fmLiveMatch.log.map(l => `<div>${l}</div>`).join('');
+
+      if (fmLiveMatch.minute >= 90) {
+        fmLiveMatch.finished = true;
+        finalizeFmMatch();
+      }
+    }, 450);
+
+    const ro = new ResizeObserver(() => {
+      const nw = container.clientWidth, nh = container.clientHeight;
+      if (nw > 0 && nh > 0) {
+        camera.aspect = nw / nh;
+        camera.updateProjectionMatrix();
+        renderer.setSize(nw, nh);
+      }
+    });
+    ro.observe(container);
+
+    function animate() {
+      animId = requestAnimationFrame(animate);
+      tick += 0.06;
+      ball.position.x += ballVx;
+      ball.position.z += ballVz;
+      ball.rotation.z -= ballVx * 0.6;
+      ball.rotation.x += ballVz * 0.6;
+      if (ball.position.x > 16.5 || ball.position.x < -16.5) ballVx *= -1;
+      if (ball.position.z > 10.5 || ball.position.z < -10.5) ballVz *= -1;
+
+      if (goalFlash > 0) {
+        goalFlash--;
+        adMat.emissive.setHex(goalFlash % 4 < 2 ? 0xf59e0b : 0x059669);
+      }
+
+      const tacShift = fmLiveMatch.tactic === 'attacking' ? 4.2 : fmLiveMatch.tactic === 'defensive' ? -3.8 : 0;
+      players.forEach((p, idx) => {
+        const shift = p.isGK ? 0 : (p.isUser ? tacShift : 0);
+        const followBall = p.isGK ? 0 : ball.position.x * 0.28;
+        const tx = Math.max(-16.5, Math.min(16.5, p.baseX + shift + followBall + Math.sin(tick * 0.7 + idx) * 1.4));
+        const tz = Math.max(-10.5, Math.min(10.5, p.baseZ + Math.cos(tick * 0.8 + idx) * 1.6));
+        p.mesh.position.x += (tx - p.mesh.position.x) * 0.05;
+        p.mesh.position.z += (tz - p.mesh.position.z) * 0.05;
+        const stride = Math.sin(tick * 2.2 + idx);
+        p.legL.rotation.x = stride * 0.45;
+        p.legR.rotation.x = -stride * 0.45;
+        p.armL.rotation.x = -stride * 0.35;
+        p.armR.rotation.x = stride * 0.35;
+      });
+
+      // Dynamic broadcast camera following ball gently
+      camera.position.x += (ball.position.x * 0.35 - camera.position.x) * 0.04;
+      camera.lookAt(ball.position.x * 0.4, 0, 0);
+
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    active3DStop = () => {
+      ro.disconnect();
+      clearInterval(matchTimer);
+      cancelAnimationFrame(animId);
+      renderer.dispose();
+    };
+  }
+
+  function finalizeFmMatch() {
+    const u = state.fm.league.teams.find(t => t.id === 'user');
+    const o = state.fm.league.teams.find(t => t.id === fmLiveMatch.opp.id);
+    const ug = fmLiveMatch.userScore, og = fmLiveMatch.oppScore;
+    u.p++; o.p++; u.gf += ug; u.ga += og; o.gf += og; o.ga += ug;
+    if (ug > og) { u.w++; u.pts += 3; o.l++; }
+    else if (ug === og) { u.d++; u.pts += 1; o.d++; o.pts += 1; }
+    else { o.w++; o.pts += 3; u.l++; }
+
+    const others = state.fm.league.teams.filter(t => t.id !== 'user' && t.id !== o.id);
+    for (let i = 0; i < others.length; i += 2) {
+      const a = others[i], b = others[i + 1];
+      if (!a || !b) continue;
+      const ga = Math.floor(Math.random() * 3 + (a.ovr > b.ovr ? 1 : 0));
+      const gb = Math.floor(Math.random() * 3 + (b.ovr > a.ovr ? 1 : 0));
+      a.p++; b.p++; a.gf += ga; a.ga += gb; b.gf += gb; b.ga += ga;
+      if (ga > gb) { a.w++; a.pts += 3; b.l++; }
+      else if (ga === gb) { a.d++; a.pts += 1; b.d++; b.pts += 1; }
+      else { b.w++; b.pts += 3; a.l++; }
+}
+    state.fm.league.matchday++;
+    saveState();
+    const resMsg = ug > og ? 'Menang! 🎉' : ug === og ? 'Seri!' : 'Kalah!';
+    fmLiveMatch.log.unshift(`🏁 Peluit Panjang! Skor akhir ${ug} - ${og} (${resMsg})`);
+    const logEl = document.getElementById('fm-live-log');
+    if (logEl) logEl.innerHTML = fmLiveMatch.log.map(l => `<div>${l}</div>`).join('');
+    showToast(`Pertandingan selesai: ${state.fm.clubName} ${ug}-${og} ${fmLiveMatch.opp.name}`, ug >= og ? 'success' : 'info');
+  }
+
+  // ============================================================
+  // 12. BLASTER SHOT 3D (NERF EPIC PRANK STEALTH MECHANIC)
+  // ============================================================
+  let blasterTab = 'play';
+  function renderBlasterView() {
+    const el = document.getElementById('view-blaster');
+    const eq = BLASTERS.find(b => b.id === state.blaster.equipped) || BLASTERS[0];
+    el.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-2xl font-black text-white">🔫 Blaster Shot 3D <span class="text-xs font-bold px-2 py-0.5 rounded bg-orange-500/20 text-orange-400">Prank Stealth Mode</span></h1>
+          <p class="text-sm text-slate-400">Blaster: <span class="text-white font-bold">${eq.name}</span> • Stage ${state.blaster.stage} • Tahan layar untuk mengintip & menembak, lepas untuk sembunyi!</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="openQuizLauncher()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-900 font-extrabold text-xs">❓ Cari Koin Soal</button>
+          <button onclick="blasterTab='play'; renderBlasterView()" class="px-4 py-2 rounded-xl text-xs font-bold ${blasterTab === 'play' ? 'bg-[#00b06f] text-white' : 'bg-[#1c1f27] text-slate-300'}">🎯 Arena 3D</button>
+          <button onclick="blasterTab='shop'; renderBlasterView()" class="px-4 py-2 rounded-xl text-xs font-bold ${blasterTab === 'shop' ? 'bg-[#00b06f] text-white' : 'bg-[#1c1f27] text-slate-300'}">🛒 Toko Blaster (${BLASTERS.length})</button>
+        </div>
+      </div>
+      <div id="blaster-body"></div>
+    `;
+    const body = document.getElementById('blaster-body');
+    if (blasterTab === 'shop') {
+      stopActive3D();
+      renderBlasterShop(body);
+    } else {
+      renderBlasterArena(body);
+    }
+  }
+
+  function renderBlasterShop(body) {
+    body.innerHTML = `
+      <div class="space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          ${BLASTERS.map(b => {
+            const owned = state.blaster.ownedBlasters.includes(b.id);
+            const eq = state.blaster.equipped === b.id;
+            return `
+              <div class="rbx-card p-4 flex flex-col justify-between gap-3 ${eq ? 'border-[#00b06f]' : ''}">
+                <div>
+                  <div class="flex justify-between items-center">
+                    <span class="w-8 h-4 rounded" style="background:${b.color}; border-bottom: 4px solid ${b.accent}"></span>
+                    ${eq ? '<span class="text-[10px] font-bold text-emerald-400">Dipakai</span>' : ''}
+                  </div>
+                  <h3 class="font-extrabold text-sm text-white mt-2">${b.name}</h3>
+                  <p class="text-[11px] text-slate-400 mt-1">${b.desc}</p>
+                  <div class="text-[11px] text-slate-300 mt-2 space-y-0.5">
+                    <div>💥 Damage: <b>${b.dmg}</b> • 🔋 Mag: <b>${b.mag}</b></div>
+                    <div>⚡ Rate: <b>${Math.round(1000/b.rate)}/dtk</b></div>
+                  </div>
+                </div>
+                ${owned
+                  ? `<button onclick="equipBlaster('${b.id}')" class="w-full py-2 rounded-xl text-xs font-bold ${eq ? 'bg-[#232732] text-slate-400' : 'bg-indigo-600 text-white'}">${eq ? 'Terpasang' : 'Pakai'}</button>`
+                  : `<button onclick="buyBlaster('${b.id}',${b.price})" class="w-full py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-900">🪙 ${b.price}</button>`
+                }
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <h3 class="font-extrabold text-base text-white">🔧 Aksesoris Blaster</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          ${BLASTER_ACCESSORIES.map(a => {
+            const owned = state.blaster.ownedAcc.includes(a.id);
+            const eq = state.blaster.equippedAcc.includes(a.id);
+            return `
+              <div class="rbx-card p-3.5 flex flex-col justify-between gap-2">
+                <div>
+                  <div class="font-bold text-xs text-white">${a.name}</div>
+                  <div class="text-[11px] text-emerald-400 mt-0.5">${a.bonusDesc}</div>
+                </div>
+                ${owned
+                  ? `<button onclick="toggleBlasterAcc('${a.id}')" class="w-full py-1.5 rounded-lg text-xs font-bold ${eq ? 'bg-emerald-600 text-white' : 'bg-[#232732] text-slate-300'}">${eq ? 'Aktif ✓' : 'Pasang'}</button>`
+                  : `<button onclick="buyBlasterAcc('${a.id}',${a.price})" class="w-full py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-900">🪙 ${a.price}</button>`
+                }
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+  function equipBlaster(id) { sfxClick(); state.blaster.equipped = id; saveState(); renderBlasterView(); }
+  function buyBlaster(id, price) {
+    if (state.coins < price) { sfxWrong(); showToast('Koin kurang! Jawab soal kuis dulu.', 'error'); return; }
+    state.coins -= price; state.blaster.ownedBlasters.push(id); state.blaster.equipped = id;
+    sfxCoin(); saveState(); showToast('Blaster baru dibeli!', 'success'); renderBlasterView();
+  }
+  function toggleBlasterAcc(id) {
+    sfxClick();
+    const idx = state.blaster.equippedAcc.indexOf(id);
+    if (idx === -1) state.blaster.equippedAcc.push(id); else state.blaster.equippedAcc.splice(idx, 1);
+    saveState(); renderBlasterView();
+  }
+  function buyBlasterAcc(id, price) {
+    if (state.coins < price) { sfxWrong(); showToast('Koin kurang!', 'error'); return; }
+    state.coins -= price; state.blaster.ownedAcc.push(id); state.blaster.equippedAcc.push(id);
+    sfxCoin(); saveState(); showToast('Aksesoris blaster terpasang!', 'success'); renderBlasterView();
+  }
+
+  function setBlasterArena(aid) {
+    sfxClick();
+    state.blaster.arena = aid;
+    saveState();
+    renderBlasterArena(document.getElementById('blaster-body'));
+  }
+
+  function renderBlasterArena(body) {
+    const curArena = state.blaster.arena || 'living_room';
+    body.innerHTML = `
+      <div class="rbx-card p-3 space-y-3 relative">
+        <div class="flex flex-wrap items-center gap-1.5 pb-2 border-b border-[#2a2e39]">
+          <span class="text-xs font-bold text-slate-400 mr-1">Pilih Arena:</span>
+          ${BLASTER_ARENAS.map(ar => `
+            <button onclick="setBlasterArena('${ar.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${curArena === ar.id ? 'bg-[#00b06f] text-white' : 'bg-[#111216] text-slate-300 hover:bg-[#232732]'}">${ar.name}</button>
+          `).join('')}
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-3">
+            <span class="px-3 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 font-bold" id="bl-hp">❤️ HP: 100</span>
+            <span class="px-3 py-1 rounded-lg bg-amber-500/20 text-amber-400 font-bold" id="bl-targets">🎯 Target: 0</span>
+            <span class="px-3 py-1 rounded-lg bg-blue-500/20 text-blue-400 font-bold" id="bl-ammo">🔋 Dart: 0</span>
+          </div>
+          <div id="bl-status-badge" class="px-3 py-1 rounded-lg bg-slate-800 text-slate-200 font-extrabold">🛡️ SEMBUNYI (Aman)</div>
+        </div>
+        <div class="relative">
+          <div id="blaster-3d-canvas" class="w-full h-[390px] md:h-[460px] rounded-xl overflow-hidden bg-[#161922] border border-[#2a2e39] cursor-crosshair touch-btn"></div>
+          <div id="bl-crosshair" class="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full border-2 border-emerald-400/80 hidden"></div>
+        </div>
+        <div class="flex items-center justify-between text-xs text-slate-400">
+          <span>📱/🖱️ <b>Tahan layar / klik & tahan</b> untuk mengintip & menembak • <b>Lepas</b> untuk sembunyi di balik kotak!</span>
+          <button onclick="renderBlasterArena(document.getElementById('blaster-body'))" class="px-3 py-1 rounded-lg bg-[#232732] text-white font-bold">🔄 Ulang Stage</button>
+        </div>
+      </div>
+    `;
+    initBlaster3D();
+  }
+
+  function initBlaster3D() {
+    stopActive3D();
+    const container = document.getElementById('blaster-3d-canvas');
+    if (!container) return;
+    let w = container.clientWidth || 640, h = container.clientHeight || 420;
+    const eq = BLASTERS.find(b => b.id === state.blaster.equipped) || BLASTERS[0];
+    let dmg = eq.dmg, rate = eq.rate, maxMag = eq.mag, dartSpeed = eq.speed;
+    state.blaster.equippedAcc.forEach(aid => {
+      const a = BLASTER_ACCESSORIES.find(x => x.id === aid);
+      if (!a) return;
+      if (a.dmgAdd) dmg += a.dmgAdd;
+      if (a.magAdd) maxMag += a.magAdd;
+      if (a.rateMult) rate *= a.rateMult;
+      if (a.speedMult) dartSpeed *= a.speedMult;
+    });
+
+    const arenaId = state.blaster.arena || 'living_room';
+    const scene = new THREE.Scene();
+    const skyColors = {
+      living_room: 0xfef3c7,
+      office: 0xe2e8f0,
+      street: 0x38bdf8,
+      park: 0x7dd3fc,
+      warehouse: 0x1e293b
+    };
+    scene.background = new THREE.Color(skyColors[arenaId] || 0x38bdf8);
+    scene.fog = new THREE.Fog(skyColors[arenaId] || 0x38bdf8, 22, 65);
+
+    const camera = new THREE.PerspectiveCamera(54, w / h, 0.1, 100);
+    const hidePos = new THREE.Vector3(0, 1.05, 8.6);
+    const peekPos = new THREE.Vector3(0, 2.42, 7.6);
+    camera.position.copy(hidePos);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(w, h);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.innerHTML = '';
+    container.appendChild(renderer.domElement);
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 0.85));
+    const sun = new THREE.DirectionalLight(0xffffff, 0.95);
+    sun.position.set(12, 24, 14);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    scene.add(sun);
+
+    const addBox = (wx, wy, wz, x, y, z, col) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(wx, wy, wz), new THREE.MeshStandardMaterial({ color: col, roughness: 0.7 }));
+      m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
+      scene.add(m); return m;
+    };
+
+    if (arenaId === 'living_room') {
+      // Ruang Tamu: lantai kayu, karpet, dinding hangat, TV, sofa, meja tamu
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.6 }));
+      floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+      const rug = new THREE.Mesh(new THREE.BoxGeometry(16, 0.06, 14), new THREE.MeshStandardMaterial({ color: 0x991b1b }));
+      rug.position.set(0, 0.03, -2); rug.receiveShadow = true; scene.add(rug);
+      addBox(36, 9, 1, 0, 4.5, -16, 0xfde68a); // back wall
+      addBox(1, 9, 34, -16, 4.5, 0, 0xfcd34d); // left wall
+      addBox(1, 9, 34, 16, 4.5, 0, 0xfcd34d); // right wall
+      addBox(6, 3.2, 0.3, 0, 4.2, -15.3, 0x111827); // TV
+      addBox(8, 1.2, 1.6, 0, 0.6, -14.2, 0x78350f); // TV cabinet
+      // Cover: Sofa ruang tamu
+      addBox(4.4, 1.45, 1.35, 0, 0.72, 7.0, 0x0f766e);
+      addBox(3.4, 1.0, 1.8, -6.5, 0.5, -2, 0x92400e); // Meja kopi
+      addBox(3.8, 1.6, 1.6, 6.5, 0.8, -3, 0x0f766e); // Sofa samping
+    } else if (arenaId === 'office') {
+      // Gedung Kantor: lantai marmer/keramik, pilar, meja kerja, jendela gedung
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(50, 50), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.4 }));
+      floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+      addBox(42, 10, 1, 0, 5, -17, 0x334155);
+      addBox(38, 4.5, 0.3, 0, 5.5, -16.3, 0x38bdf8); // kaca gedung
+      addBox(1, 10, 36, -17, 5, 0, 0x475569);
+      addBox(1, 10, 36, 17, 5, 0, 0x475569);
+      // Pilar gedung
+      addBox(1.8, 10, 1.8, -8, 5, -6, 0x94a3b8);
+      addBox(1.8, 10, 1.8, 8, 5, -6, 0x94a3b8);
+      // Cover: Meja resepsionis kantor
+      addBox(4.4, 1.5, 1.2, 0, 0.75, 7.0, 0x1e293b);
+      addBox(3.5, 1.3, 1.5, -5.5, 0.65, -1, 0x64748b);
+      addBox(3.5, 1.3, 1.5, 5.5, 0.65, -2, 0x64748b);
+    } else if (arenaId === 'street') {
+      // Jalanan Kota: aspal, marka jalan, trotoar, lampu jalan, gedung tepi jalan, pembatas jalan
+      const road = new THREE.Mesh(new THREE.PlaneGeometry(56, 56), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 }));
+      road.rotation.x = -Math.PI / 2; road.receiveShadow = true; scene.add(road);
+      for (let z = -18; z <= 10; z += 4) addBox(0.4, 0.04, 2.2, 0, 0.02, z, 0xfacc15); // marka jalan
+      addBox(8, 0.4, 50, -15, 0.2, 0, 0x64748b); // trotoar kiri
+      addBox(8, 0.4, 50, 15, 0.2, 0, 0x64748b); // trotoar kanan
+      // Gedung pinggir jalan
+      addBox(6, 12, 10, -16, 6, -8, 0x475569);
+      addBox(6, 15, 10, 16, 7.5, -6, 0x334155);
+      // Cover: Pembatas jalan oranye-putih
+      addBox(4.4, 1.5, 1.2, 0, 0.75, 7.0, 0xf97316);
+      // Mobil penghalang di jalan
+      addBox(3.2, 1.4, 1.8, -5.5, 0.7, -2.5, 0xef4444);
+      addBox(3.2, 1.4, 1.8, 5.5, 0.7, -4.5, 0x3b82f6);
+    } else if (arenaId === 'park') {
+      // Taman Kota: rumput hijau, jalan setapak, pohon, bangku taman
+      const grass = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.9 }));
+      grass.rotation.x = -Math.PI / 2; grass.receiveShadow = true; scene.add(grass);
+      const pathM = new THREE.Mesh(new THREE.PlaneGeometry(7, 45), new THREE.MeshStandardMaterial({ color: 0xd6d3d1 }));
+      pathM.rotation.x = -Math.PI / 2; pathM.position.y = 0.02; scene.add(pathM);
+      [[-8, -4], [8, -5], [-10, -12], [10, -11]].forEach(([tx, tz]) => {
+        addBox(0.8, 3.2, 0.8, tx, 1.6, tz, 0x78350f);
+        const leaves = new THREE.Mesh(new THREE.SphereGeometry(2.1, 10, 10), new THREE.MeshStandardMaterial({ color: 0x15803d }));
+        leaves.position.set(tx, 3.8, tz); leaves.castShadow = true; scene.add(leaves);
+      });
+      // Cover: Bangku/pagar taman kayu
+      addBox(4.4, 1.5, 1.2, 0, 0.75, 7.0, 0x92400e);
+      addBox(3.2, 1.1, 1.2, -5.5, 0.55, -2, 0xa16207);
+      addBox(3.2, 1.1, 1.2, 5.5, 0.55, -3, 0xa16207);
+    } else {
+      // Gudang Taktis (Warehouse)
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(64, 64), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 }));
+      floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+      addBox(44, 7, 1.5, 0, 3.5, -18, 0x0f172a);
+      addBox(1.5, 7, 36, -18, 3.5, 0, 0x0f172a);
+      addBox(1.5, 7, 36, 18, 3.5, 0, 0x0f172a);
+      addBox(4.2, 1.55, 1.25, 0, 0.78, 7.0, 0xd97706);
+      addBox(2.6, 1.8, 1.4, -6.5, 0.9, -1, 0x2563eb);
+      addBox(2.6, 1.8, 1.4, 6.5, 0.9, -2.5, 0xf97316);
+      addBox(2.6, 1.8, 1.4, 0, 0.9, -9.5, 0x0284c7);
+    }
+
+    // Detailed 3D Blaster + Equipped Accessories
+    const blasterGrp = new THREE.Group();
+    const bMat = new THREE.MeshStandardMaterial({ color: eq.color, roughness: 0.35, metalness: 0.2 });
+    const aMat = new THREE.MeshStandardMaterial({ color: eq.accent, roughness: 0.4 });
+    const bBody = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, 0.74), bMat);
+    const bSlide = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.62), aMat); bSlide.position.set(0, 0.14, -0.02);
+    const bBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.34, 12), aMat);
+    bBarrel.rotation.x = Math.PI / 2; bBarrel.position.set(0, 0.04, -0.48);
+    blasterGrp.add(bBody, bSlide, bBarrel);
+
+    if (state.blaster.equippedAcc.includes('ba_scope')) {
+      const scope = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.24, 12), new THREE.MeshStandardMaterial({ color: 0x111827 }));
+      scope.rotation.x = Math.PI / 2; scope.position.set(0, 0.23, -0.05);
+      blasterGrp.add(scope);
+    }
+    if (state.blaster.equippedAcc.includes('ba_barrel')) {
+      const ext = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.35, 12), new THREE.MeshStandardMaterial({ color: 0xf97316 }));
+      ext.rotation.x = Math.PI / 2; ext.position.set(0, 0.04, -0.78);
+      blasterGrp.add(ext);
+    }
+    if (state.blaster.equippedAcc.includes('ba_drum')) {
+      const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.18, 16), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+      drum.rotation.z = Math.PI / 2; drum.position.set(0, -0.18, -0.12);
+      blasterGrp.add(drum);
+    }
+
+    const muzzleFlash = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+    muzzleFlash.position.set(0, 0.04, -0.72); muzzleFlash.visible = false;
+    blasterGrp.add(muzzleFlash);
+
+    blasterGrp.position.set(0.36, -0.28, -0.66);
+    camera.add(blasterGrp);
+    scene.add(camera);
+
+    // Spawn Detailed Roblox-Style NPC Targets + Vision Cone
+    const targetCount = Math.min(7, 2 + state.blaster.stage);
+    const npcs = [];
+    for (let i = 0; i < targetCount; i++) {
+      const g = new THREE.Group();
+      const shirtCol = [0x3b82f6, 0x10b981, 0x8b5cf6, 0xec4899][i % 4];
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.05, 0.55), new THREE.MeshStandardMaterial({ color: shirtCol }));
+      torso.position.y = 1.35; torso.castShadow = true;
+      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.8, 0.45), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+      legL.position.set(-0.24, 0.4, 0);
+      const legR = legL.clone(); legR.position.x = 0.24;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.68, 0.68), new THREE.MeshStandardMaterial({ color: 0xf5cba7 }));
+      head.position.y = 2.25; head.castShadow = true;
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.2, 0.74), new THREE.MeshStandardMaterial({ color: 0x111827 }));
+      cap.position.y = 2.64;
+
+      const alertRing = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 12), new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x16a34a, emissiveIntensity: 0.6 }));
+      alertRing.position.y = 3.05;
+
+      const cone = new THREE.Mesh(
+        new THREE.ConeGeometry(1.8, 5.5, 16, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.22, side: THREE.DoubleSide })
+      );
+      cone.rotation.x = Math.PI / 2; cone.position.set(0, 0.25, 3.0); cone.visible = false;
+
+      g.add(torso, legL, legR, head, cap, alertRing, cone);
+      const x = (i - (targetCount - 1) / 2) * 3.5;
+      const z = -4.5 - (i % 2) * 4.2;
+      g.position.set(x, 0, z);
+      scene.add(g);
+      npcs.push({
+        mesh: g, alertRing, cone, legL, legR, hp: 60 + state.blaster.stage * 15,
+        watching: false, watchTimer: Math.random() * 130 + 50,
+        aimX: x, dir: i % 2 === 0 ? 1 : -1, enemyShotCd: 65, walkPhase: i
+      });
+    }
+
+    let playerHP = 100, ammo = maxMag, isPeeking = false, lastShot = 0, aimNDC = { x: 0, y: 0 }, gameOver = false, recoil = 0;
+    const darts = [], enemyDarts = [], particles = [];
+
+    const updateHUD = () => {
+      const hpEl = document.getElementById('bl-hp'); if (hpEl) hpEl.textContent = `❤️ HP: ${Math.max(0, playerHP)}`;
+      const tgEl = document.getElementById('bl-targets'); if (tgEl) tgEl.textContent = `🎯 Target: ${npcs.length}`;
+      const amEl = document.getElementById('bl-ammo'); if (amEl) amEl.textContent = `🔋 Dart: ${ammo}/${maxMag}`;
+      const stEl = document.getElementById('bl-status-badge');
+      if (stEl) {
+        const anyWatching = npcs.some(n => n.watching);
+        if (isPeeking && anyWatching) { stEl.textContent = '🚨 KETAUAN! AWAS TEMBAKAN!'; stEl.className = 'px-3 py-1 rounded-lg bg-rose-600 text-white font-extrabold animate-pulse'; }
+        else if (isPeeking) { stEl.textContent = '🔫 MENGINTIP & MENEMBAK'; stEl.className = 'px-3 py-1 rounded-lg bg-amber-500 text-slate-900 font-extrabold'; }
+        else { stEl.textContent = '🛡️ SEMBUNYI (Aman)'; stEl.className = 'px-3 py-1 rounded-lg bg-emerald-600 text-white font-extrabold'; }
+      }
+      const ch = document.getElementById('bl-crosshair');
+      if (ch) ch.classList.toggle('hidden', !isPeeking);
+    };
+    updateHUD();
+
+    const dom = renderer.domElement;
+    const setAimFromEvent = (e) => {
+      const r = dom.getBoundingClientRect();
+      aimNDC.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+      aimNDC.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+    };
+    dom.addEventListener('pointerdown', (e) => { if (!gameOver) { isPeeking = true; setAimFromEvent(e); updateHUD(); } });
+    dom.addEventListener('pointermove', (e) => { if (isPeeking) setAimFromEvent(e); });
+    window.addEventListener('pointerup', () => { isPeeking = false; updateHUD(); });
+
+    const spawnBurst = (pos, col) => {
+      for (let k = 0; k < 8; k++) {
+        const p = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), new THREE.MeshBasicMaterial({ color: col }));
+        p.position.copy(pos);
+        scene.add(p);
+        particles.push({ mesh: p, vel: new THREE.Vector3((Math.random()-0.5)*0.22, Math.random()*0.2, (Math.random()-0.5)*0.22), life: 22 });
+      }
+    };
+
+    const fireDart = () => {
+      if (ammo <= 0) { ammo = maxMag; showToast('Reload Mag!'); }
+      ammo--;
+      recoil = 0.14;
+      muzzleFlash.visible = true;
+      setTimeout(() => { muzzleFlash.visible = false; }, 55);
+      sfxShoot();
+      const raycaster = new THREE.Raycaster();
+      raycaster.setFromCamera(aimNDC, camera);
+      const dartGrp = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.42, 8), new THREE.MeshStandardMaterial({ color: 0x3b82f6 }));
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), new THREE.MeshStandardMaterial({ color: 0xf97316 }));
+      tip.position.y = 0.22;
+      dartGrp.add(body, tip);
+      dartGrp.rotation.x = Math.PI / 2;
+      dartGrp.position.copy(camera.position).add(new THREE.Vector3(0.22, -0.15, -0.55));
+      scene.add(dartGrp);
+      darts.push({ mesh: dartGrp, vel: raycaster.ray.direction.clone().multiplyScalar(dartSpeed * 0.022) });
+      updateHUD();
+    };
+
+    const ro = new ResizeObserver(() => {
+      const nw = container.clientWidth, nh = container.clientHeight;
+      if (nw > 0 && nh > 0) {
+        camera.aspect = nw / nh;
+        camera.updateProjectionMatrix();
+        renderer.setSize(nw, nh);
+      }
+    });
+    ro.observe(container);
+
+    let animId = null;
+    function animate() {
+      animId = requestAnimationFrame(animate);
+      if (gameOver) { renderer.render(scene, camera); return; }
+
+      const targetCam = isPeeking ? peekPos : hidePos;
+      camera.position.lerp(targetCam, 0.2);
+      camera.lookAt(aimNDC.x * 3.2, isPeeking ? 1.85 + aimNDC.y * 1.5 : 1.5, -6);
+
+      // Blaster recoil recovery
+      recoil *= 0.8;
+      blasterGrp.position.z = -0.66 + recoil;
+      blasterGrp.rotation.x = recoil * 0.8;
+
+      if (isPeeking && performance.now() - lastShot > rate) {
+        lastShot = performance.now();
+        fireDart();
+      }
+
+      npcs.forEach(n => {
+        n.walkPhase += 0.1;
+        n.mesh.position.x += n.dir * 0.028;
+        if (Math.abs(n.mesh.position.x - n.aimX) > 2.4) n.dir *= -1;
+        n.legL.rotation.x = Math.sin(n.walkPhase) * 0.35;
+        n.legR.rotation.x = -Math.sin(n.walkPhase) * 0.35;
+
+        n.watchTimer--;
+        if (n.watchTimer <= 0) {
+          n.watching = !n.watching;
+          n.watchTimer = n.watching ? 85 : 95 + Math.random() * 80;
+          n.alertRing.material.color.setHex(n.watching ? 0xef4444 : 0x22c55e);
+          n.alertRing.material.emissive.setHex(n.watching ? 0xdc2626 : 0x16a34a);
+          n.cone.visible = n.watching;
+          n.mesh.rotation.y = n.watching ? 0 : Math.PI;
+          updateHUD();
+        }
+        if (n.watching && isPeeking) {
+          n.enemyShotCd--;
+          if (n.enemyShotCd <= 0) {
+            n.enemyShotCd = 42;
+            const ed = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626 }));
+            ed.position.copy(n.mesh.position).add(new THREE.Vector3(0, 1.65, 0.5));
+            const dir = camera.position.clone().sub(ed.position).normalize().multiplyScalar(0.32);
+            scene.add(ed);
+            enemyDarts.push({ mesh: ed, vel: dir });
+          }
+        }
+      });
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.mesh.position.add(pt.vel);
+        pt.life--;
+        if (pt.life <= 0) { scene.remove(pt.mesh); particles.splice(i, 1); }
+      }
+
+      for (let i = darts.length - 1; i >= 0; i--) {
+        const d = darts[i];
+        d.mesh.position.add(d.vel);
+        let hit = false;
+        for (let j = npcs.length - 1; j >= 0; j--) {
+          const n = npcs[j];
+          if (d.mesh.position.distanceTo(n.mesh.position.clone().add(new THREE.Vector3(0, 1.45, 0))) < 1.2) {
+            n.hp -= dmg;
+            hit = true;
+            sfxHit();
+            spawnBurst(d.mesh.position, 0xfacc15);
+            if (n.hp <= 0) {
+              spawnBurst(n.mesh.position.clone().add(new THREE.Vector3(0, 1.5, 0)), 0x38bdf8);
+              scene.remove(n.mesh);
+              npcs.splice(j, 1);
+              if (npcs.length === 0) {
+                gameOver = true;
+                state.blaster.stage++;
+                saveState();
+                showToast(`Stage Selesai! Lanjut Stage ${state.blaster.stage}!`, 'success');
+                setTimeout(() => renderBlasterView(), 1100);
+              }
+            }
+            updateHUD();
+            break;
+          }
+        }
+        if (hit || d.mesh.position.z < -30) { scene.remove(d.mesh); darts.splice(i, 1); }
+      }
+
+      for (let i = enemyDarts.length - 1; i >= 0; i--) {
+        const ed = enemyDarts[i];
+        ed.mesh.position.add(ed.vel);
+        if (ed.mesh.position.distanceTo(camera.position) < 0.85) {
+          scene.remove(ed.mesh); enemyDarts.splice(i, 1);
+          if (isPeeking) {
+            playerHP -= 20; sfxWrong(); updateHUD();
+            if (playerHP <= 0) {
+              gameOver = true;
+              showToast('Ketauan & tertembak balik! Coba lagi.', 'error');
+              setTimeout(() => renderBlasterArena(document.getElementById('blaster-body')), 1100);
+            }
+          }
+        } else if (ed.mesh.position.z > 12) { scene.remove(ed.mesh); enemyDarts.splice(i, 1); }
+      }
+
+      renderer.render(scene, camera);
+    }
+    animate();
+    active3DStop = () => {
+      ro.disconnect();
+      cancelAnimationFrame(animId);
+      renderer.dispose();
+    };
+  }
+
+  // ============================================================
+  // 13. CAR RACING 3D & MOTO GP 3D (CURVED CIRCUIT ENGINE)
+  // ============================================================
+  let carTab = 'race', motoTab = 'race';
+
+  function renderCarRacingView() {
+    const el = document.getElementById('view-carracing');
+    const eq = CARS.find(c => c.id === state.carracing.equipped) || CARS[0];
+    el.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-2xl font-black text-white">🏎️ Car Racing 3D <span class="text-xs font-bold px-2 py-0.5 rounded bg-blue-500/20 text-blue-400">Sirkuit Tikungan</span></h1>
+          <p class="text-sm text-slate-400">Mobil: <span class="text-white font-bold">${eq.name}</span> • Menang: ${state.carracing.wins}x • Beli mobil & aksesoris dengan koin kuis!</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="openQuizLauncher()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-900 font-extrabold text-xs">❓ Cari Koin Soal</button>
+          <button onclick="carTab='race'; renderCarRacingView()" class="px-4 py-2 rounded-xl text-xs font-bold ${carTab === 'race' ? 'bg-[#00b06f] text-white' : 'bg-[#1c1f27] text-slate-300'}">🏁 Balapan 3D</button>
+          <button onclick="carTab='shop'; renderCarRacingView()" class="px-4 py-2 rounded-xl text-xs font-bold ${carTab === 'shop' ? 'bg-[#00b06f] text-white' : 'bg-[#1c1f27] text-slate-300'}">🔧 Garasi & Aksesoris</button>
+        </div>
+      </div>
+      <div id="car-body"></div>
+    `;
+    const body = document.getElementById('car-body');
+if (carTab === 'shop') { stopActive3D(); renderVehicleShop(body, 'car'); }
+    else renderTrackRaceArena(body, 'car');
+  }
+
+  function renderMotoGPView() {
+    const el = document.getElementById('view-motogp');
+    const eq = MOTOS.find(m => m.id === state.motogp.equipped) || MOTOS[0];
+    el.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-2xl font-black text-white">🏍️ Moto GP 3D <span class="text-xs font-bold px-2 py-0.5 rounded bg-red-500/20 text-red-400">Sirkuit Tikungan</span></h1>
+          <p class="text-sm text-slate-400">Motor: <span class="text-white font-bold">${eq.name}</span> • Menang: ${state.motogp.wins}x • Miringkan motormu di tikungan!</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="openQuizLauncher()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-900 font-extrabold text-xs">❓ Cari Koin Soal</button>
+          <button onclick="motoTab='race'; renderMotoGPView()" class="px-4 py-2 rounded-xl text-xs font-bold ${motoTab === 'race' ? 'bg-[#00b06f] text-white' : 'bg-[#1c1f27] text-slate-300'}">🏁 Balapan 3D</button>
+          <button onclick="motoTab='shop'; renderMotoGPView()" class="px-4 py-2 rounded-xl text-xs font-bold ${motoTab === 'shop' ? 'bg-[#00b06f] text-white' : 'bg-[#1c1f27] text-slate-300'}">🔧 Garasi & Aksesoris</button>
+        </div>
+      </div>
+      <div id="moto-body"></div>
+    `;
+    const body = document.getElementById('moto-body');
+    if (motoTab === 'shop') { stopActive3D(); renderVehicleShop(body, 'moto'); }
+    else renderTrackRaceArena(body, 'moto');
+  }
+
+  function renderVehicleShop(body, mode) {
+    const isCar = mode === 'car';
+    const items = isCar ? CARS : MOTOS;
+    const accs = isCar ? CAR_ACCESSORIES : MOTO_ACCESSORIES;
+    const store = isCar ? state.carracing : state.motogp;
+    const ownedList = isCar ? store.ownedCars : store.ownedMotos;
+
+    body.innerHTML = `
+      <div class="space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          ${items.map(v => {
+            const owned = ownedList.includes(v.id);
+            const eq = store.equipped === v.id;
+            return `
+              <div class="rbx-card p-4 flex flex-col justify-between gap-3 ${eq ? 'border-[#00b06f]' : ''}">
+                <div>
+                  <div class="flex justify-between items-center">
+                    <span class="w-8 h-4 rounded" style="background:${v.color}"></span>
+                    ${eq ? '<span class="text-[10px] font-bold text-emerald-400">Dipakai</span>' : ''}
+                  </div>
+                  <h3 class="font-extrabold text-base text-white mt-2">${v.name}</h3>
+                  <p class="text-xs text-slate-400 mt-1">${v.desc}</p>
+                  <div class="mt-3 space-y-1 text-xs">
+                    <div class="flex justify-between"><span class="text-slate-400">Speed</span><span class="font-bold text-white">${v.speed}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400">Acceleration</span><span class="font-bold text-white">${v.accel}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400">Balance</span><span class="font-bold text-white">${v.balance}</span></div>
+                  </div>
+                </div>
+                ${owned
+                  ? `<button onclick="equipVehicle('${mode}','${v.id}')" class="w-full py-2 rounded-xl text-xs font-bold ${eq ? 'bg-[#232732] text-slate-400' : 'bg-indigo-600 text-white'}">${eq ? 'Terpasang' : 'Pakai'}</button>`
+                  : `<button onclick="buyVehicle('${mode}','${v.id}',${v.price})" class="w-full py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-900">🪙 ${v.price}</button>`
+                }
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <h3 class="font-extrabold text-base text-white">🔧 Aksesoris ${isCar ? 'Mobil (Ban, Spoiler, Bodykit, Velg)' : 'Motor (Ban, Winglet, Fairing, Livery)'}</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          ${accs.map(a => {
+            const owned = store.ownedAcc.includes(a.id);
+            const eq = store.equippedAcc.includes(a.id);
+            return `
+              <div class="rbx-card p-3.5 flex flex-col justify-between gap-2">
+                <div>
+                  <div class="font-bold text-xs text-white">${a.name}</div>
+                  <div class="text-[11px] text-emerald-400 mt-0.5">${a.bonus}</div>
+                </div>
+                ${owned
+                  ? `<button onclick="toggleVehicleAcc('${mode}','${a.id}')" class="w-full py-1.5 rounded-lg text-xs font-bold ${eq ? 'bg-emerald-600 text-white' : 'bg-[#232732] text-slate-300'}">${eq ? 'Terpasang ✓' : 'Pasang'}</button>`
+                  : `<button onclick="buyVehicleAcc('${mode}','${a.id}',${a.price})" class="w-full py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-900">🪙 ${a.price}</button>`
+                }
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function equipVehicle(mode, id) {
+    sfxClick();
+    if (mode === 'car') { state.carracing.equipped = id; saveState(); renderCarRacingView(); }
+    else { state.motogp.equipped = id; saveState(); renderMotoGPView(); }
+  }
+  function buyVehicle(mode, id, price) {
+    if (state.coins < price) { sfxWrong(); showToast('Koin tidak cukup!', 'error'); return; }
+    state.coins -= price;
+    if (mode === 'car') { state.carracing.ownedCars.push(id); state.carracing.equipped = id; saveState(); renderCarRacingView(); }
+    else { state.motogp.ownedMotos.push(id); state.motogp.equipped = id; saveState(); renderMotoGPView(); }
+    sfxCoin(); showToast('Kendaraan baru berhasil dibeli!', 'success');
+  }
+  function toggleVehicleAcc(mode, id) {
+    sfxClick();
+    const store = mode === 'car' ? state.carracing : state.motogp;
+    const i = store.equippedAcc.indexOf(id);
+    if (i === -1) store.equippedAcc.push(id); else store.equippedAcc.splice(i, 1);
+    saveState();
+    mode === 'car' ? renderCarRacingView() : renderMotoGPView();
+  }
+  function buyVehicleAcc(mode, id, price) {
+    if (state.coins < price) { sfxWrong(); showToast('Koin kurang!', 'error'); return; }
+    state.coins -= price;
+    const store = mode === 'car' ? state.carracing : state.motogp;
+    store.ownedAcc.push(id); store.equippedAcc.push(id);
+    sfxCoin(); saveState(); showToast('Aksesoris terpasang!', 'success');
+    mode === 'car' ? renderCarRacingView() : renderMotoGPView();
+  }
+
+  function renderTrackRaceArena(body, mode) {
+    const cid = mode + '-3d-canvas';
+    body.innerHTML = `
+      <div class="rbx-card p-3 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-3">
+            <span class="px-3 py-1 rounded-lg bg-indigo-500/20 text-indigo-300 font-bold" id="${mode}-lap">🏁 Lap: 1 / 2</span>
+            <span class="px-3 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 font-bold" id="${mode}-pos">🏆 Posisi: 1 / 4</span>
+            <span class="px-3 py-1 rounded-lg bg-amber-500/20 text-amber-400 font-bold" id="${mode}-spd">⚡ 0 km/h</span>
+          </div>
+          <button onclick="renderTrackRaceArena(document.getElementById('${mode}-body'),'${mode}')" class="px-3 py-1 rounded-lg bg-[#232732] text-white font-bold">🔄 Restart Balap</button>
+        </div>
+
+        <div id="${cid}" class="w-full h-[380px] md:h-[440px] rounded-xl overflow-hidden bg-[#161922] border border-[#2a2e39]"></div>
+
+        <div class="flex items-center justify-between gap-3 pt-1">
+          <div class="flex gap-2">
+            <button id="${mode}-btn-left" class="touch-btn px-5 py-3 rounded-xl bg-[#232732] active:bg-[#00b06f] text-white font-black text-base">◀</button>
+            <button id="${mode}-btn-right" class="touch-btn px-5 py-3 rounded-xl bg-[#232732] active:bg-[#00b06f] text-white font-black text-base">▶</button>
+          </div>
+          <span class="hidden sm:inline text-xs text-slate-400">Gunakan tombol <b>WASD / Panah</b> atau tombol sentuh</span>
+          <div class="flex gap-2">
+            <button id="${mode}-btn-brake" class="touch-btn px-4 py-3 rounded-xl bg-rose-600/80 active:bg-rose-500 text-white font-bold text-xs">REM</button>
+            <button id="${mode}-btn-gas" class="touch-btn px-6 py-3 rounded-xl bg-[#00b06f] active:bg-emerald-400 text-white font-extrabold text-xs">GAS 🚀</button>
+          </div>
+        </div>
+      </div>
+    `;
+    initTrackRace3D(cid, mode);
+  }
+
+  function buildVehicleMesh(mode, color, accs) {
+    const g = new THREE.Group();
+    const bodyMat = new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.3 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.8 });
+    const rimColor = accs.includes('ca_rims') ? 0xf59e0b : 0x94a3b8;
+    const rimMat = new THREE.MeshStandardMaterial({ color: rimColor, metalness: 0.6 });
+
+    if (mode === 'car') {
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.5, 3.4), bodyMat);
+      chassis.position.y = 0.45;
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.45, 1.7), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+      cabin.position.set(0, 0.9, -0.15);
+      g.add(chassis, cabin);
+      [[-0.85, 0.3, 1.05], [0.85, 0.3, 1.05], [-0.85, 0.3, -1.05], [0.85, 0.3, -1.05]].forEach(([x, y, z]) => {
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.25, 14), darkMat);
+        w.rotation.z = Math.PI / 2; w.position.set(x, y, z);
+        const r = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.27, 10), rimMat);
+        r.rotation.z = Math.PI / 2; r.position.set(x, y, z);
+        g.add(w, r);
+      });
+      if (accs.includes('ca_spoiler')) {
+        const sp = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.1, 0.35), darkMat);
+        sp.position.set(0, 0.95, -1.55);
+        g.add(sp);
+      }
+      if (accs.includes('ca_bodykit')) {
+        const lip = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.14, 3.6), darkMat);
+        lip.position.set(0, 0.22, 0);
+        g.add(lip);
+      }
+    } else {
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.5, 1.8), bodyMat);
+      frame.position.y = 0.65;
+      const rider = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.75, 0.4), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+      rider.position.set(0, 1.2, -0.1); rider.rotation.x = 0.4;
+      const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), new THREE.MeshStandardMaterial({ color: accs.includes('ma_livery') ? 0xf59e0b : 0xffffff }));
+      helmet.position.set(0, 1.62, 0.12);
+      g.add(frame, rider, helmet);
+      [0.85, -0.85].forEach(z => {
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.18, 16), darkMat);
+        w.rotation.z = Math.PI / 2; w.position.set(0, 0.36, z);
+        g.add(w);
+      });
+      if (accs.includes('ma_wing')) {
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.08, 0.25), darkMat);
+        wing.position.set(0, 0.85, 0.65);
+        g.add(wing);
+      }
+    }
+    return g;
+  }
+
+  function initTrackRace3D(cid, mode) {
+    stopActive3D();
+    const container = document.getElementById(cid);
+    if (!container) return;
+    const w = container.clientWidth || 640, h = container.clientHeight || 420;
+    const isCar = mode === 'car';
+    const store = isCar ? state.carracing : state.motogp;
+    const vSpec = (isCar ? CARS : MOTOS).find(x => x.id === store.equipped) || (isCar ? CARS : MOTOS)[0];
+    let topSpeed = vSpec.speed, accel = vSpec.accel, balance = vSpec.balance;
+    store.equippedAcc.forEach(aid => {
+      const a = (isCar ? CAR_ACCESSORIES : MOTO_ACCESSORIES).find(x => x.id === aid);
+      if (a) { topSpeed += (a.speed || 0); accel += (a.accel || 0); balance += (a.balance || 0); }
+    });
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x60a5fa);
+    scene.fog = new THREE.Fog(0x60a5fa, 45, 170);
+
+    const camera = new THREE.PerspectiveCamera(58, w / h, 0.1, 220);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(w, h);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.innerHTML = '';
+    container.appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+    const sun = new THREE.DirectionalLight(0xffffff, 0.9); sun.position.set(20, 40, 20); scene.add(sun);
+
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(320, 320), new THREE.MeshStandardMaterial({ color: 0x15803d }));
+    ground.rotation.x = -Math.PI / 2; scene.add(ground);
+
+    const curvePoints = [
+      new THREE.Vector3(0, 0, 55),
+      new THREE.Vector3(48, 0, 52),
+      new THREE.Vector3(72, 0, 18),
+      new THREE.Vector3(42, 0, -15),
+      new THREE.Vector3(62, 0, -52),
+      new THREE.Vector3(10, 0, -68),
+      new THREE.Vector3(-48, 0, -48),
+      new THREE.Vector3(-68, 0, 0),
+      new THREE.Vector3(-42, 0, 44)
+    ];
+    const trackCurve = new THREE.CatmullRomCurve3(curvePoints, true);
+    const trackSamples = trackCurve.getSpacedPoints(260);
+    const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 });
+    const kerbMat = new THREE.MeshStandardMaterial({ color: 0xef4444 });
+
+    for (let i = 0; i < trackSamples.length - 1; i++) {
+      const p1 = trackSamples[i], p2 = trackSamples[i + 1];
+      const segLen = p1.distanceTo(p2) + 0.35;
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(13, 0.15, segLen), roadMat);
+      seg.position.copy(p1).lerp(p2, 0.5);
+      seg.position.y = 0.05;
+      seg.lookAt(p2.x, 0.05, p2.z);
+      scene.add(seg);
+      if (i % 4 === 0) {
+        const k = new THREE.Mesh(new THREE.BoxGeometry(14.2, 0.12, 1.4), i % 8 === 0 ? kerbMat : new THREE.MeshStandardMaterial({ color: 0xffffff }));
+        k.position.copy(seg.position); k.position.y = 0.03; k.rotation.copy(seg.rotation);
+        scene.add(k);
+      }
+    }
+
+    const playerMesh = buildVehicleMesh(mode, vSpec.color, store.equippedAcc);
+    scene.add(playerMesh);
+
+    const aiVehicles = ['#e11d48', '#eab308', '#a855f7'].map((col, idx) => {
+      const m = buildVehicleMesh(mode, col, []);
+      scene.add(m);
+      return { mesh: m, t: 0.015 + idx * 0.008, lat: (idx - 1) * 2.6, spd: 0.0014 + idx * 0.00012, lap: 1 };
+    });
+
+    let pT = 0, pSpeed = 0, pLat = 0, pLap = 1, finished = false;
+    const keys = { left: false, right: false, gas: false, brake: false };
+
+    const onKey = (e, down) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = down;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = down;
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.gas = down;
+      if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.brake = down;
+    };
+    const kd = (e) => onKey(e, true), ku = (e) => onKey(e, false);
+    window.addEventListener('keydown', kd); window.addEventListener('keyup', ku);
+
+    const bindTouch = (id, key) => {
+      const b = document.getElementById(id);
+      if (!b) return;
+      b.addEventListener('pointerdown', () => keys[key] = true);
+      b.addEventListener('pointerup', () => keys[key] = false);
+      b.addEventListener('pointerleave', () => keys[key] = false);
+    };
+    bindTouch(mode + '-btn-left', 'left');
+    bindTouch(mode + '-btn-right', 'right');
+    bindTouch(mode + '-btn-gas', 'gas');
+    bindTouch(mode + '-btn-brake', 'brake');
+
+    const maxSpdUnits = 0.0014 + (topSpeed / 100) * 0.0012;
+    let animId = null;
+
+    function animate() {
+      animId = requestAnimationFrame(animate);
+      if (!finished) {
+        if (keys.gas) pSpeed = Math.min(maxSpdUnits, pSpeed + 0.00004 * (accel / 70));
+        else if (keys.brake) pSpeed = Math.max(0, pSpeed - 0.00009);
+        else pSpeed = Math.max(0, pSpeed - 0.00002);
+
+        const turnAmt = 0.14 * (balance / 75);
+        if (keys.left) pLat = Math.max(-5.2, pLat - turnAmt);
+        if (keys.right) pLat = Math.min(5.2, pLat + turnAmt);
+
+        pT += pSpeed;
+        if (pT >= 1) {
+          pT -= 1; pLap++;
+          if (pLap > 2) {
+            finished = true;
+            const rank = 1 + aiVehicles.filter(a => (a.lap + a.t) > (pLap + pT)).length;
+            if (rank === 1) { store.wins++; sfxGoal(); } else sfxCoin();
+            saveState();
+            showToast(`Balapan Selesai! Kamu finis posisi ke-${rank}!`, rank === 1 ? 'success' : 'info');
+          }
+        }
+      }
+
+      const pos = trackCurve.getPointAt(pT % 1);
+      const tan = trackCurve.getTangentAt(pT % 1).normalize();
+      const right = new THREE.Vector3().crossVectors(tan, new THREE.Vector3(0, 1, 0)).normalize();
+      playerMesh.position.copy(pos).addScaledVector(right, pLat);
+      const lookPos = playerMesh.position.clone().add(tan);
+      playerMesh.lookAt(lookPos);
+      if (!isCar) {
+        playerMesh.rotation.z = keys.left ? 0.35 : keys.right ? -0.35 : 0;
+      }
+
+      aiVehicles.forEach(a => {
+        if (!finished) {
+          a.t += a.spd;
+          if (a.t >= 1) { a.t -= 1; a.lap++; }
+        }
+        const ap = trackCurve.getPointAt(a.t % 1);
+        const at = trackCurve.getTangentAt(a.t % 1).normalize();
+        const ar = new THREE.Vector3().crossVectors(at, new THREE.Vector3(0, 1, 0)).normalize();
+        a.mesh.position.copy(ap).addScaledVector(ar, a.lat);
+        a.mesh.lookAt(a.mesh.position.clone().add(at));
+      });
+
+      const camTarget = playerMesh.position.clone().addScaledVector(tan, -8.5).add(new THREE.Vector3(0, 4.2, 0));
+      camera.position.lerp(camTarget, 0.14);
+      camera.lookAt(playerMesh.position.clone().addScaledVector(tan, 5));
+
+      const lapEl = document.getElementById(mode + '-lap'); if (lapEl) lapEl.textContent = `🏁 Lap: ${Math.min(2, pLap)} / 2`;
+      const posEl = document.getElementById(mode + '-pos');
+      if (posEl) {
+        const rank = 1 + aiVehicles.filter(a => (a.lap + a.t) > (pLap + pT)).length;
+        posEl.textContent = `🏆 Posisi: ${rank} / 4`;
+      }
+      const spdEl = document.getElementById(mode + '-spd'); if (spdEl) spdEl.textContent = `⚡ ${Math.round((pSpeed / maxSpdUnits) * (160 + topSpeed))} km/h`;
+
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    active3DStop = () => {
+      cancelAnimationFrame(animId);
+      window.removeEventListener('keydown', kd);
+      window.removeEventListener('keyup', ku);
+      renderer.dispose();
+    };
+  }
+
+  // ============================================================
+  // 14. SETTINGS MODAL & INIT
+  // ============================================================
+  function openSettingsModal() {
+    document.getElementById('app-modal').classList.remove('hidden');
+    document.getElementById('app-modal-body').innerHTML = `
+      <h3 class="font-extrabold text-base text-white mb-3">⚙️ Pengaturan Profil</h3>
+      <label class="block text-xs text-slate-400 mb-1">Nama Pemain</label>
+      <input id="set-player-name" type="text" value="${state.playerName}" class="w-full bg-[#111216] border border-[#2a2e39] rounded-xl px-3 py-2 text-sm text-white mb-4" />
+      <div class="flex justify-between items-center pt-2 border-t border-[#2a2e39]">
+        <button onclick="resetAllProgress()" class="text-xs font-bold text-rose-400 hover:underline">Reset Semua Progress</button>
+        <div class="flex gap-2">
+          <button onclick="closeAppModal()" class="px-4 py-2 rounded-xl bg-[#232732] text-xs font-bold text-slate-300">Tutup</button>
+          <button onclick="savePlayerProfile()" class="rbx-btn-green px-4 py-2 rounded-xl text-xs">Simpan</button>
+        </div>
+      </div>
+    `;
+  }
+  function savePlayerProfile() {
+    const v = document.getElementById('set-player-name').value.trim();
+    if (v) { state.playerName = v; saveState(); closeAppModal(); navigate(currentView); }
+  }
+  function resetAllProgress() {
+    try { localStorage.removeItem('edu_games_3d_v1'); } catch (e) {}
+    state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    saveState(); closeAppModal(); navigate('home');
+    showToast('Progress berhasil direset!');
+  }
+
+  window.onload = () => {
+    updateTopUI();
+    navigate('home');
+    const unlockBgm = () => {
+      syncMenuBgm();
+      window.removeEventListener('pointerdown', unlockBgm);
+      window.removeEventListener('keydown', unlockBgm);
+    };
+    window.addEventListener('pointerdown', unlockBgm);
+    window.addEventListener('keydown', unlockBgm);
+  };
+  </script>
+</body>
+</html>
